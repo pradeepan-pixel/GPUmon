@@ -11,8 +11,8 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 | 2 | GPU reading: every GPU, stable process list, no-driver message | ✅ done |
 | 3 | Terminal and window: `--gpu N`, "GPU 1 of 2", window works after pipx | ✅ done |
 | 4 | `voltmon setup`: install, remove, autostart, move over from gpumon | ✅ done |
-| 5 | Top bar: shared parsing, "uninstalled" message, safer menu | ⏳ next |
-| 6 | README, GitHub Actions tests, new install scripts | ⬜ |
+| 5 | Top bar: shared parsing, "uninstalled" message, safer menu | ✅ done |
+| 6 | README, GitHub Actions tests, new install scripts | ⏳ next |
 | 7 | Live test on your laptop (asks you first) | ⬜ |
 
 ## Done
@@ -45,8 +45,17 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 - It writes `~/.config/voltmon/paths.json` with the full paths of the programs, so the app-menu entry and the top bar work even when `~/.local/bin` isn't on PATH.
 - 12 new tests, all run in a throwaway folder: nothing on your real desktop was touched.
 
+### Part 5: top bar
+- New `voltmon/extension/parse.js`: the top bar reads `nvidia-smi` the same way as Python, from the same field list. A test (`tests/test_query_in_sync.py`) fails if the two ever drift apart.
+- New JavaScript test `tests/js/test_parse.js` (run: `gjs -m tests/js/test_parse.js`) uses the same sample files as the Python tests.
+- The process list uses NVIDIA's stable CSV output here too.
+- Without the driver, the top bar says "No NVIDIA driver found…".
+- If Voltmon is uninstalled but the extension is left behind, the menu says so and tells you the command to remove it.
+- "Open terminal dashboard" uses whichever terminal you have (GNOME Terminal, Ptyxis or Console). "Open nvtop" only appears when nvtop is installed.
+- With several GPUs, the menu header shows "GPU 1 of 2".
+
 ## Next
-Part 5: the top bar uses the same parsing as Python (with its own test), says clearly when the driver is missing or Voltmon was uninstalled, and only shows menu items whose programs are installed.
+Part 6: the full README (with your "Why I built this"), the automatic test check on GitHub, and the new `install.sh` / `uninstall.sh`.
 
 ## Decisions you made
 - Name: **Voltmon**, full name *Visual Overview of Load & Temperature*.

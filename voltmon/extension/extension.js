@@ -9,8 +9,12 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {Roamer} from './roamer.js';
+import {QUERY, NO_DRIVER_MSG, parseGpuCsv, parseComputeApps, parseProcTable, mergeProcs, gpuLabel} from './parse.js';
 
 const SETTINGS_PATH = GLib.build_filenamev([GLib.get_user_config_dir(), 'voltmon', 'settings.json']);
+const PATHS_PATH = GLib.build_filenamev([GLib.get_user_config_dir(), 'voltmon', 'paths.json']);
+const UNINSTALLED_MSG = 'Voltmon was uninstalled: remove this extension with gnome-extensions uninstall voltmon@pradeepan-pixel.github.io';
+const TERMINALS = ['gnome-terminal', 'ptyxis', 'kgx'];
 const JOB_MIN_BUSY_S = 120; // a "job finished" alert needs at least this much busy time first
 
 function loadSettings() {
@@ -69,15 +73,12 @@ function saveSettings(settings) {
     }
 }
 
-const QUERY = 'name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,power.limit,' +
-    'clocks.gr,clocks.max.gr,clocks.mem,pstate,driver_version';
 const FAST_S = 2;        // menu open
 const SLOW_S = 3;        // top bar: free sysfs check; nvidia-smi only when the GPU is awake
 const IDLE_SMI_S = 30;   // awake but idle: read rarely so it can power down
 const HIST = 30;
 const HOT_C = 80;
 const BAR = 16;
-const PROC_ROW = /^\|\s+\S+\s+\S+\s+\S+\s+(\d+)\s+([CG+]+)\s+(.+?)\s+(\d+|N\/A)(?:MiB)?\s*\|$/;
 
 const GREEN = '#76b900';
 const VIOLET = '#9e7af2';
@@ -87,7 +88,6 @@ const DIM = '#5b6352';
 
 const heat = f => (f >= 0.85 ? RED : f >= 0.6 ? AMBER : GREEN);
 const tempHeat = t => (t >= HOT_C ? RED : t >= 70 ? AMBER : GREEN);
-const num = (s, d = 0) => (Number.isFinite(parseFloat(s)) ? parseFloat(s) : d);
 const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
 const esc = s => GLib.markup_escape_text(String(s), -1);
 
@@ -115,7 +115,9 @@ function run(argv) {
                 }
             });
         } catch (e) {
-            resolve({ok: false, out: '', err: String(e)});
+            // The program itself is missing (e.g. nvidia-smi without the NVIDIA driver)
+            const missing = e instanceof GLib.Error && e.matches(GLib.spawn_error_quark(), GLib.SpawnError.NOENT);
+            resolve({ok: false, missing, out: '', err: String(e)});
         }
     });
 }
@@ -143,16 +145,18 @@ function findNvidiaSysfs() {
     return null;
 }
 
-function parseProcs(text) {
-    const out = [];
-    let inTable = false;
-    for (const line of text.split('\n')) {
-        if (line.includes('Processes:')) { inTable = true; continue; }
-        if (!inTable) continue;
-        const m = PROC_ROW.exec(line);
-        if (m) out.push({pid: Number(m[1]), kind: m[2], name: m[3], mib: m[4]});
-    }
-    return out;
+// The installed voltmon programs, from the paths `voltmon setup` wrote, else from PATH.
+// null means Voltmon itself was uninstalled and only this extension is left.
+function findVoltmon() {
+    const usable = path => (path && GLib.file_test(path, GLib.FileTest.IS_EXECUTABLE) ? path : null);
+    try {
+        const cfg = JSON.parse(readText(PATHS_PATH) ?? 'null');
+        if (cfg && usable(cfg.gui) && usable(cfg.cli)) return {gui: cfg.gui, cli: cfg.cli};
+    } catch {}
+    const local = name => GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', name]);
+    const gui = usable(GLib.find_program_in_path('voltmon-gui')) ?? usable(local('voltmon-gui'));
+    const cli = usable(GLib.find_program_in_path('voltmon')) ?? usable(local('voltmon'));
+    return gui && cli ? {gui, cli} : null;
 }
 
 // A non-clickable standard menu row whose label takes Pango markup.
@@ -212,7 +216,7 @@ export default class VoltmonExtension extends Extension {
 
         this._button.connect('button-press-event', (_a, ev) => {
             if (ev.get_button() === 2) { // middle click: open the full app
-                this._spawn(['voltmon-gui']);
+                this._openApp();
                 return Clutter.EVENT_STOP;
             }
             return Clutter.EVENT_PROPAGATE;
@@ -275,14 +279,23 @@ export default class VoltmonExtension extends Extension {
         menu.addMenuItem(this._focusItem);
 
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        this._missingRow = infoRow('gpumon-sub');
+        this._missingRow.set(esc(UNINSTALLED_MSG));
+        this._missingRow.item.visible = !findVoltmon();
+        menu.addMenuItem(this._missingRow.item);
         const action = (label, cb) => {
             const it = new PopupMenu.PopupMenuItem(label);
             it.connect('activate', cb);
             menu.addMenuItem(it);
         };
-        action('Open Voltmon app', () => this._spawn(['voltmon-gui']));
-        action('Open terminal dashboard', () => this._spawn(['gnome-terminal', '--', 'voltmon']));
-        action('Open nvtop', () => this._spawn(['gnome-terminal', '--', 'nvtop']));
+        action('Open Voltmon app', () => this._openApp());
+        action('Open terminal dashboard', () => {
+            const app = findVoltmon();
+            if (app) this._openTerminal(app.cli);
+            else Main.notify('Voltmon', UNINSTALLED_MSG);
+        });
+        if (GLib.find_program_in_path('nvtop'))
+            action('Open nvtop', () => this._openTerminal('nvtop'));
         action('Copy stats to clipboard', () => {
             St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._snapshot ?? 'no data');
             Main.notify('Voltmon', 'Stats copied to clipboard');
@@ -292,6 +305,7 @@ export default class VoltmonExtension extends Extension {
         menu.connect('open-state-changed', (_m, isOpen) => {
             this._menuOpen = isOpen;
             if (isOpen) {
+                this._missingRow.item.visible = !findVoltmon();
                 this._focusItem.label.text = this._roamer?.focusing ? 'Stop the focus session' : 'Start a 25 min focus session';
                 this._today.set(this._todayMarkup());
                 this._procKey = ''; // rebuild the list fresh on open
@@ -302,7 +316,7 @@ export default class VoltmonExtension extends Extension {
 
         Main.panel.addToStatusArea(this.uuid, this._button);
         try {
-            this._roamer = new Roamer(this, {onOpenApp: () => this._spawn(['voltmon-gui'])});
+            this._roamer = new Roamer(this, {onOpenApp: () => this._openApp()});
             this._roamer.setRoaming(this._settings.roam);
             this._roamer.setReminders(this._settings.remind);
             this._greetTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 8, () => {
@@ -376,15 +390,11 @@ export default class VoltmonExtension extends Extension {
     async _procCheck() {
         const r = await run(['nvidia-smi', '--query-compute-apps=pid,process_name,used_memory', '--format=csv,noheader,nounits']);
         if (!r.ok || !this._pill) return;
-        const now = new Map();
-        for (const line of r.out.trim().split('\n')) {
-            const [pid, name, mib] = line.split(',').map(x => x.trim());
-            if (pid && /^\d+$/.test(pid)) now.set(pid, {name: (name ?? '?').split('/').pop(), mib});
-        }
+        const now = new Map(parseComputeApps(r.out).map(p => [p.pid, p]));
         if (this._knownPids !== null) {
             for (const [pid, p] of now) {
                 if (!this._knownPids.has(pid))
-                    this._alert(`proc-${pid}`, 'New GPU job', `${p.name} just started on the GPU (pid ${pid}${/^\d+$/.test(p.mib ?? '') ? `, ${p.mib} MiB` : ''}).`);
+                    this._alert(`proc-${pid}`, 'New GPU job', `${p.name.split('/').pop()} just started on the GPU (pid ${pid}${p.mib !== null ? `, ${p.mib} MiB` : ''}).`);
             }
         }
         this._knownPids = new Set(now.keys());
@@ -404,6 +414,18 @@ export default class VoltmonExtension extends Extension {
             if (busyS >= JOB_MIN_BUSY_S)
                 this._alert('job', 'GPU job finished', `Your GPU job looks finished. It was busy for ${Math.round(busyS / 60)} min.`);
         }
+    }
+
+    _openApp() {
+        const app = findVoltmon();
+        if (app) this._spawn([app.gui]);
+        else Main.notify('Voltmon', UNINSTALLED_MSG);
+    }
+
+    _openTerminal(command) {
+        const term = TERMINALS.find(t => GLib.find_program_in_path(t));
+        if (term) this._spawn([term, '--', command]);
+        else Main.notify('Voltmon', 'No terminal found: run voltmon in your terminal');
     }
 
     _spawn(argv) {
@@ -529,18 +551,16 @@ export default class VoltmonExtension extends Extension {
     async _read() {
         const r = await run(['nvidia-smi', `--query-gpu=${QUERY}`, '--format=csv,noheader,nounits']);
         if (!this._pill) return;
-        if (!r.ok) {
+        const gpus = r.ok ? parseGpuCsv(r.out) : [];
+        if (!gpus.length) {
             this._utilLabel.text = 'off';
             this._tempLabel.text = '';
             this._pill.style = 'border-color: rgba(229,72,77,0.6);';
-            this._head.set(`<b>${esc((r.out + r.err).trim().split('\n')[0] || 'nvidia-smi failed')}</b>`);
+            this._head.set(`<b>${esc(r.missing ? NO_DRIVER_MSG : (r.out + r.err).trim().split('\n')[0] || 'nvidia-smi failed')}</b>`);
             return;
         }
-        const f = r.out.trim().split('\n')[0].split(',').map(s => s.trim());
-        const name = f[0];
-        const util = num(f[1]), used = num(f[2]), total = num(f[3], 1), temp = num(f[4]);
-        const power = num(f[5]), cap = num(f[6], 60), clk = num(f[7]), clkMax = num(f[8], 1), mclk = num(f[9]);
-        const pstate = f[10] ?? '?', driver = f[11] ?? '?';
+        const {name, util, used, total, temp, power, cap, clk, clkMax, mclk, pstate, driver} = gpus[0];
+        const label = gpuLabel(0, gpus.length);
         const short = name.replace(/^NVIDIA\s+/, '').replace(/^GeForce\s+/, '');
 
         for (const [k, v] of [['util', util], ['mem', used], ['temp', temp]]) {
@@ -595,7 +615,7 @@ export default class VoltmonExtension extends Extension {
 
         // ---- menu ----
         const badgeColor = pstate === 'P0' ? GREEN : DIM;
-        this._head.set(`<b>${esc(short)}</b>   <span foreground="${badgeColor}"><b>${esc(pstate)}</b></span>`);
+        this._head.set(`<b>${esc(short)}</b>${label ? `  ${esc(label)}` : ''}   <span foreground="${badgeColor}"><b>${esc(pstate)}</b></span>`);
         this._sub.set(`driver ${esc(driver)}${this._prime ? `  ·  mode ${esc(this._prime)}` : ''}`);
         const pad = s => s.padEnd(6, ' ');
         this._rows.load.set(`${pad('LOAD')}${barMarkup(util / 100, heat(util / 100))}  <b>${util.toFixed(0)}%</b>`);
@@ -616,9 +636,10 @@ export default class VoltmonExtension extends Extension {
     }
 
     async _refreshProcs() {
-        const r = await run(['nvidia-smi']);
+        const apps = await run(['nvidia-smi', '--query-compute-apps=pid,process_name,used_memory', '--format=csv,noheader,nounits']);
+        const table = await run(['nvidia-smi']);
         if (!this._procSection) return;
-        const procs = parseProcs(r.out);
+        const procs = mergeProcs(apps.ok ? parseComputeApps(apps.out) : [], parseProcTable(table.out));
         // Rebuild only when the list changes, so an open submenu is not torn down every tick.
         const key = procs.map(p => `${p.pid}:${p.mib}`).join(',') || 'none';
         if (key === this._procKey) return;
@@ -631,7 +652,7 @@ export default class VoltmonExtension extends Extension {
         for (const p of procs) {
             const short = p.name.split('/').pop();
             const sub = new PopupMenu.PopupSubMenuMenuItem(
-                `[${p.kind.includes('C') ? 'CUDA' : 'GFX'}]  ${short}   ${p.mib === 'N/A' ? '' : `${p.mib} MiB  ·  `}pid ${p.pid}`);
+                `[${p.kind.includes('C') ? 'CUDA' : 'GFX'}]  ${short}   ${p.mib === null ? '' : `${p.mib} MiB  ·  `}pid ${p.pid}`);
             const stop = new PopupMenu.PopupMenuItem('Stop  (SIGTERM)');
             stop.connect('activate', () => this._kill(p, 'TERM'));
             const force = new PopupMenu.PopupMenuItem('Force kill  (SIGKILL)');
