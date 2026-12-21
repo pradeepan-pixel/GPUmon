@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
+# Remove Voltmon: first what `voltmon setup` installed, then the program itself.
 set -u
-gnome-extensions disable gpumon@local 2>/dev/null
-rm -rf "$HOME/.local/share/gpumon" "$HOME/.local/share/gnome-shell/extensions/gpumon@local"
-rm -f "$HOME/.local/bin/gpumon" "$HOME/.local/bin/gpumon-gui" \
-      "$HOME/.local/share/applications/gpumon.desktop" "$HOME/.config/autostart/gpumon.desktop" \
-      "$HOME/.local/share/icons/hicolor/scalable/apps/gpumon.svg"
-echo "gpumon removed."
+BIN="$HOME/.local/bin"
+[ -x "$BIN/voltmon" ] && "$BIN/voltmon" setup --remove --yes
+if command -v pipx >/dev/null && pipx list --short 2>/dev/null | grep -q '^voltmon '; then
+  pipx uninstall voltmon
+else
+  rm -rf "$HOME/.local/share/voltmon" "$BIN/voltmon" "$BIN/voltmon-gui"
+fi
+echo "Voltmon removed. Your settings are kept in ~/.config/voltmon (delete that folder to remove them too)."

@@ -12,8 +12,8 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 | 3 | Terminal and window: `--gpu N`, "GPU 1 of 2", window works after pipx | ✅ done |
 | 4 | `voltmon setup`: install, remove, autostart, move over from gpumon | ✅ done |
 | 5 | Top bar: shared parsing, "uninstalled" message, safer menu | ✅ done |
-| 6 | README, GitHub Actions tests, new install scripts | ⏳ next |
-| 7 | Live test on your laptop (asks you first) | ⬜ |
+| 6 | README, GitHub Actions tests, new install scripts | ✅ done |
+| 7 | Live test on your laptop (asks you first) | ⏳ next |
 
 ## Done
 
@@ -54,8 +54,18 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 - "Open terminal dashboard" uses whichever terminal you have (GNOME Terminal, Ptyxis or Console). "Open nvtop" only appears when nvtop is installed.
 - With several GPUs, the menu header shows "GPU 1 of 2".
 
+### Part 6: README, checks, install scripts
+- Full `README.md` with:
+  - your "Why I built this", word for word
+  - what you get, requirements ("Tested on GNOME 50")
+  - install, update, and uninstall *in the right order*
+  - a usage table and the dashboard keys
+- Screenshot and GIF spots are ready in `docs/images/` (`topbar.png`, `volt.gif`). You fill them after part 7.
+- `.github/workflows/test.yml`: on every push, GitHub runs all the tests (Python 3.10 and 3.13, plus the JavaScript test) for free.
+- `install.sh` now uses pipx when you have it and runs `voltmon setup`. `uninstall.sh` removes things in the right order.
+
 ## Next
-Part 6: the full README (with your "Why I built this"), the automatic test check on GitHub, and the new `install.sh` / `uninstall.sh`.
+Part 7: the live test on your laptop. It replaces your current gpumon top bar with Voltmon, and you log out and back in once. **I'll ask you before starting it.**
 
 ## Decisions you made
 - Name: **Voltmon**, full name *Visual Overview of Load & Temperature*.
