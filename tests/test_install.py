@@ -158,3 +158,29 @@ def test_uninstall_script_finds_voltmon_on_path(tmp_path):
     env = {"HOME": str(home), "PATH": f"{bindir}:/usr/bin:/bin"}
     subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, check=True)
     assert log.read_text().strip() == "setup --remove --yes"
+
+
+# ---- autostart on / off / keep (1.0.1) ----
+
+def test_autostart_kept_on_plain_rerun(tmp_path):
+    # `voltmon setup` after an update must not silently turn autostart off
+    _install(tmp_path, autostart=True)
+    p = _install(tmp_path, autostart=None)
+    assert p.autostart.is_file()
+
+
+def test_autostart_refreshed_on_plain_rerun(tmp_path):
+    # the autostart file must point at the current program after an update
+    _install(tmp_path, gui="/old/voltmon-gui", autostart=True)
+    p = _install(tmp_path, gui="/new/voltmon-gui", autostart=None)
+    assert "Exec=/new/voltmon-gui" in p.autostart.read_text().splitlines()
+
+
+def test_autostart_turned_off(tmp_path):
+    _install(tmp_path, autostart=True)
+    p = _install(tmp_path, autostart=False)
+    assert not p.autostart.exists()
+
+
+def test_plain_install_does_not_create_autostart(tmp_path):
+    assert not _install(tmp_path, autostart=None).autostart.exists()

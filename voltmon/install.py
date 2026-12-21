@@ -88,7 +88,7 @@ def desktop_exec(program: Path) -> str:
     return f'"{text}"'
 
 
-def install_files(p: Paths, gui: Path, cli: Path, autostart: bool) -> None:
+def install_files(p: Paths, gui: Path, cli: Path, autostart: bool | None) -> None:
     pkg = files("voltmon")
     if p.ext_dir.exists():
         shutil.rmtree(p.ext_dir)
@@ -103,9 +103,11 @@ def install_files(p: Paths, gui: Path, cli: Path, autostart: bool) -> None:
     )
     p.desktop.parent.mkdir(parents=True, exist_ok=True)
     p.desktop.write_text(desktop)
-    if autostart:
+    if autostart or (autostart is None and p.autostart.exists()):
         p.autostart.parent.mkdir(parents=True, exist_ok=True)
         p.autostart.write_text(desktop)
+    elif autostart is False:
+        p.autostart.unlink(missing_ok=True)
 
     p.config_dir.mkdir(parents=True, exist_ok=True)
     p.paths_json.write_text(json.dumps({"gui": str(gui), "cli": str(cli), "version": __version__}, indent=2) + "\n")
@@ -213,6 +215,7 @@ def _remove_old(old: list[Path]) -> None:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="voltmon setup", description="Install Voltmon's top-bar indicator and app-menu entry")
     ap.add_argument("--autostart", action="store_true", help="also open the Voltmon window at login")
+    ap.add_argument("--no-autostart", action="store_true", help="stop opening the Voltmon window at login")
     ap.add_argument("--remove", action="store_true", help="remove everything setup installed (keeps your settings)")
     ap.add_argument("--yes", action="store_true", help="answer yes to every question")
     a = ap.parse_args(argv)
@@ -243,7 +246,8 @@ def main(argv: list[str]) -> int:
     for name, path in (("voltmon-gui", gui), ("voltmon", cli)):
         if path is None:
             print(f"warning: could not find the {name} program; the app-menu entry will look for it on PATH")
-    install_files(p, gui or Path("voltmon-gui"), cli or Path("voltmon"), a.autostart)
+    autostart = True if a.autostart else False if a.no_autostart else None  # None: keep as it is
+    install_files(p, gui or Path("voltmon-gui"), cli or Path("voltmon"), autostart)
     enable_extension(UUID)
     _run("update-desktop-database", str(p.desktop.parent))
     _run("gtk-update-icon-cache", "-q", str(home / ".local/share/icons/hicolor"))
@@ -251,5 +255,7 @@ def main(argv: list[str]) -> int:
     print("Installed: Voltmon in your app menu, and the top-bar indicator.")
     if a.autostart:
         print("The Voltmon window will open at login.")
+    elif a.no_autostart:
+        print("The Voltmon window will no longer open at login.")
     print(RELOGIN_MSG)
     return 0
