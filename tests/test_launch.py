@@ -28,3 +28,23 @@ def test_reexec_when_venv_python_symlinks_to_system(tmp_path):
     venv_py.parent.mkdir()
     venv_py.symlink_to("/usr/bin/python3")
     assert decide(False, str(venv_py), True, False) == "reexec"
+
+
+def test_reexec_goes_through_gui_main(monkeypatch):
+    # The restarted process must run gui_main again, so a missing GTK prints the apt hint
+    # instead of an import traceback from voltmon.gui.
+    import os
+    import sys
+
+    from voltmon import launch
+
+    calls = []
+    monkeypatch.setattr(launch, "_has_gtk", lambda: False)
+    monkeypatch.setattr(sys, "executable", "/home/u/.local/share/pipx/venvs/voltmon/bin/python")
+    monkeypatch.setattr(os.path, "exists", lambda p: True)
+    monkeypatch.delenv("VOLTMON_REEXEC", raising=False)
+    monkeypatch.setattr(os, "execve", lambda exe, argv, env: calls.append((exe, argv, env)))
+    launch.gui_main()
+    exe, argv, env = calls[0]
+    assert argv == [launch.SYSTEM_PYTHON, "-m", "voltmon", "--gui"]
+    assert env["VOLTMON_REEXEC"] == "1"

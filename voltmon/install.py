@@ -178,12 +178,16 @@ def _ask(question: str, default: bool, assume_yes: bool) -> bool:
     return default if not ans else ans.startswith("y")
 
 
-def _program(name: str) -> Path:
+def _program(name: str, home: Path) -> Path | None:
+    """Absolute path of an installed voltmon program, or None if it can't be found."""
     sibling = Path(sys.argv[0]).absolute().parent / name
     if sibling.is_file():
         return sibling
     found = shutil.which(name)
-    return Path(found).absolute() if found else sibling
+    if found:
+        return Path(found).absolute()
+    local = home / ".local/bin" / name  # may not be on PATH yet on a fresh account
+    return local if local.is_file() else None
 
 
 def _remove_old(old: list[Path]) -> None:
@@ -224,7 +228,11 @@ def main(argv: list[str]) -> int:
     for name in migrate_config(home):
         print(f"Moved your {name} from ~/.config/gpumon to ~/.config/voltmon")
 
-    install_files(p, _program("voltmon-gui"), _program("voltmon"), a.autostart)
+    gui, cli = _program("voltmon-gui", home), _program("voltmon", home)
+    for name, path in (("voltmon-gui", gui), ("voltmon", cli)):
+        if path is None:
+            print(f"warning: could not find the {name} program; the app-menu entry will look for it on PATH")
+    install_files(p, gui or Path("voltmon-gui"), cli or Path("voltmon"), a.autostart)
     enable_extension(UUID)
     _run("update-desktop-database", str(p.desktop.parent))
     _run("gtk-update-icon-cache", "-q", str(home / ".local/share/icons/hicolor"))

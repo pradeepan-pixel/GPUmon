@@ -48,6 +48,6 @@ def gui_main() -> int:
         pkg_parent = str(Path(__file__).resolve().parent.parent)
         env = dict(os.environ, VOLTMON_REEXEC="1")
         env["PYTHONPATH"] = os.pathsep.join(p for p in (pkg_parent, env.get("PYTHONPATH", "")) if p)
-        os.execve(SYSTEM_PYTHON, [SYSTEM_PYTHON, "-m", "voltmon.gui"], env)
+        os.execve(SYSTEM_PYTHON, [SYSTEM_PYTHON, "-m", "voltmon", "--gui"], env)
     print(GTK_MISSING_MSG, file=sys.stderr)
     return 1

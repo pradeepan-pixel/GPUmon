@@ -104,3 +104,26 @@ def test_preflight_messages():
 
 def test_preflight_quiet_when_all_present():
     assert install.preflight(which=lambda name: f"/usr/bin/{name}") == []
+
+
+def test_program_falls_back_to_local_bin(monkeypatch, tmp_path):
+    # install.sh without pipx runs `python3 -m voltmon`, so argv[0] is __main__.py,
+    # and ~/.local/bin may not be on PATH yet on a fresh account.
+    import shutil
+    import sys
+
+    local_bin = tmp_path / ".local/bin"
+    local_bin.mkdir(parents=True)
+    (local_bin / "voltmon-gui").write_text("#!/bin/sh\n")
+    monkeypatch.setattr(sys, "argv", [str(tmp_path / "share/voltmon/voltmon/__main__.py")])
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    assert install._program("voltmon-gui", tmp_path) == local_bin / "voltmon-gui"
+
+
+def test_program_not_found_returns_none(monkeypatch, tmp_path):
+    import shutil
+    import sys
+
+    monkeypatch.setattr(sys, "argv", [str(tmp_path / "x/__main__.py")])
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    assert install._program("voltmon-gui", tmp_path) is None

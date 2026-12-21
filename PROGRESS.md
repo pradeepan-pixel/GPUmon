@@ -69,8 +69,25 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 - `voltmon --snap` showed the RTX 3050. `voltmon --gpu 3 --snap` gave the clear error. `voltmon-gui` opened the window through pipx. The `voltmon` dashboard ran.
 - After logging out and back in: the Volt indicator is in the top bar (`0% | 50°`), and Volt walked out and greeted you. GNOME's logs show no errors from the extension.
 
+### Final review
+An independent reviewer checked all the code and found no critical problems. Four fixes, each with a test that failed first:
+- **Window without GTK:** when the window restarts on the system Python and GTK is missing there too, it now shows the `sudo apt install …` hint instead of a crash (or, from the app menu, nothing at all).
+- **App-menu entry:** `voltmon setup` now also finds the programs in `~/.local/bin` when that folder isn't on PATH yet (fresh accounts, `./install.sh` without pipx). If it can't find them it warns, instead of writing a broken path.
+- **Top bar and screen lock:** GNOME turns extensions off on every screen lock. The top bar now cancels all its timers and stops any half-finished GPU reading at that moment, instead of touching parts of the menu that no longer exist.
+- **Refresh timer:** the timer is cleared after the menu is destroyed, so closing the menu can't restart it.
+
+The fixed version is installed on your laptop and starts at your next login.
+
+**Small things left for later** (none affect normal use):
+- a home folder with spaces in its name would break the app-menu entry
+- `voltmon --gui --gpu 1` ignores `--gpu`
+- re-running `voltmon setup` without `--autostart` doesn't turn autostart off
+- the build needs a newer setuptools pin (`>=77`)
+- `uninstall.sh` misses a custom pipx bin folder
+- the package test doesn't list `parse.js`
+
 ## Next
-A final independent review of all the code, then getting it onto GitHub.
+Getting it onto GitHub: you do the first push.
 
 ## Decisions you made
 - Name: **Voltmon**, full name *Visual Overview of Load & Temperature*.
