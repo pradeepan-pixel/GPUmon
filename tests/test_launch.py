@@ -48,3 +48,14 @@ def test_reexec_goes_through_gui_main(monkeypatch):
     exe, argv, env = calls[0]
     assert argv == [launch.SYSTEM_PYTHON, "-m", "voltmon", "--gui"]
     assert env["VOLTMON_REEXEC"] == "1"
+
+
+def test_gtk_hint_per_distro():
+    from voltmon.launch import gtk_install_hint
+
+    assert "sudo apt install python3-gi gir1.2-gtk-4.0" in gtk_install_hint('ID=ubuntu\nID_LIKE=debian\n')
+    assert "sudo apt install python3-gi gir1.2-gtk-4.0" in gtk_install_hint('ID=linuxmint\nID_LIKE="ubuntu debian"\n')
+    assert "sudo dnf install python3-gobject gtk4" in gtk_install_hint('ID=fedora\n')
+    assert "sudo pacman -S python-gobject gtk4" in gtk_install_hint('ID=endeavouros\nID_LIKE=arch\n')
+    generic = gtk_install_hint('ID=gentoo\n')
+    assert "GTK 4" in generic and "PyGObject" in generic

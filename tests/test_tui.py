@@ -64,3 +64,9 @@ def test_header_has_no_stray_history_label(monkeypatch, fixture_text):
     scr = _FakeScreen(frames=3)
     tui.run(scr, interval=1000)  # one reading, then redraws in between, like real use
     assert "  Temp" not in scr.texts  # the "GPU 1 of 2" slot must stay empty with one GPU
+
+
+def test_gui_with_gpu_is_rejected(capsys):
+    # The window always shows the first GPU; don't silently ignore --gpu.
+    assert tui.main(["--gui", "--gpu", "1"]) == 2
+    assert "--gpu works with the terminal dashboard only" in capsys.readouterr().err

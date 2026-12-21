@@ -16,7 +16,7 @@ PKG_FILES = [
 
 
 def test_version():
-    assert voltmon.__version__ == "1.0.0"
+    assert voltmon.__version__ == "1.0.1"
 
 
 def test_package_data_present():

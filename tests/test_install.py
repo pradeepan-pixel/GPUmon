@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from voltmon import core, install
 
@@ -24,7 +25,7 @@ def test_install_creates_files(tmp_path):
     assert json.loads(p.paths_json.read_text()) == {
         "gui": "/opt/x/bin/voltmon-gui",
         "cli": "/opt/x/bin/voltmon",
-        "version": "1.0.0",
+        "version": install.__version__,
     }
 
 
@@ -127,3 +128,33 @@ def test_program_not_found_returns_none(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "argv", [str(tmp_path / "x/__main__.py")])
     monkeypatch.setattr(shutil, "which", lambda name: None)
     assert install._program("voltmon-gui", tmp_path) is None
+
+
+def test_desktop_exec_quotes_paths_with_spaces(tmp_path):
+    p = _install(tmp_path, gui="/home/my user/.local/bin/voltmon-gui")
+    assert 'Exec="/home/my user/.local/bin/voltmon-gui"' in p.desktop.read_text().splitlines()
+
+
+def test_desktop_exec_escapes_special_characters():
+    assert install.desktop_exec(Path('/home/a"b$c/voltmon-gui')) == '"/home/a\\"b\\$c/voltmon-gui"'
+    assert install.desktop_exec(Path("/home/u/50%/voltmon-gui")) == "/home/u/50%%/voltmon-gui"
+    assert install.desktop_exec(Path("/opt/x/bin/voltmon-gui")) == "/opt/x/bin/voltmon-gui"
+
+
+def test_uninstall_script_finds_voltmon_on_path(tmp_path):
+    # With a custom pipx bin folder, voltmon is on PATH but not in ~/.local/bin:
+    # uninstall.sh must still run `voltmon setup --remove` first.
+    import subprocess
+
+    bindir = tmp_path / "custom-bin"
+    bindir.mkdir()
+    log = tmp_path / "calls.log"
+    fake = bindir / "voltmon"
+    fake.write_text(f'#!/bin/sh\necho "$@" >> {log}\n')
+    fake.chmod(0o755)
+    home = tmp_path / "home"
+    home.mkdir()
+    script = Path(__file__).parent.parent / "uninstall.sh"
+    env = {"HOME": str(home), "PATH": f"{bindir}:/usr/bin:/bin"}
+    subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, check=True)
+    assert log.read_text().strip() == "setup --remove --yes"

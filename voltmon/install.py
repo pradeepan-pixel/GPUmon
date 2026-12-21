@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -77,6 +78,16 @@ def _copy_tree(src, dest: Path) -> None:
             (dest / item.name).write_bytes(item.read_bytes())
 
 
+def desktop_exec(program: Path) -> str:
+    """The program as a desktop-file Exec value: quoted and escaped when it needs to be."""
+    text = str(program).replace("%", "%%")
+    if not re.search(r'[\s"\'\\><~|&;$*?#()`]', text):
+        return text
+    for ch in ('\\', '"', "`", "$"):
+        text = text.replace(ch, "\\" + ch)
+    return f'"{text}"'
+
+
 def install_files(p: Paths, gui: Path, cli: Path, autostart: bool) -> None:
     pkg = files("voltmon")
     if p.ext_dir.exists():
@@ -87,7 +98,7 @@ def install_files(p: Paths, gui: Path, cli: Path, autostart: bool) -> None:
     p.icon.write_bytes((pkg / "data" / "voltmon.svg").read_bytes())
 
     desktop = "".join(
-        f"Exec={gui}\n" if line.startswith("Exec=") else line
+        f"Exec={desktop_exec(gui)}\n" if line.startswith("Exec=") else line
         for line in (pkg / "data" / DESKTOP_ID).read_text().splitlines(keepends=True)
     )
     p.desktop.parent.mkdir(parents=True, exist_ok=True)

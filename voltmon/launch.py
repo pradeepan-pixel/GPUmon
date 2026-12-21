@@ -12,10 +12,34 @@ import sys
 from pathlib import Path
 
 SYSTEM_PYTHON = "/usr/bin/python3"
-GTK_MISSING_MSG = (
-    "The Voltmon window needs GTK 4 for Python. Install it with:\n"
-    "  sudo apt install python3-gi gir1.2-gtk-4.0"
-)
+GTK_MISSING_MSG = "The Voltmon window needs GTK 4 for Python."
+_GTK_INSTALL = {
+    "debian": "sudo apt install python3-gi gir1.2-gtk-4.0",
+    "fedora": "sudo dnf install python3-gobject gtk4",
+    "arch": "sudo pacman -S python-gobject gtk4",
+}
+_FAMILY = {"ubuntu": "debian", "rhel": "fedora", "centos": "fedora"}
+
+
+def gtk_install_hint(os_release: str) -> str:
+    """GTK_MISSING_MSG plus the install command for this distro (from /etc/os-release)."""
+    ids: list[str] = []
+    for line in os_release.splitlines():
+        key, _, value = line.partition("=")
+        if key in ("ID", "ID_LIKE"):
+            ids += value.strip().strip('"').split()
+    for i in ids:
+        family = _FAMILY.get(i, i)
+        if family in _GTK_INSTALL:
+            return f"{GTK_MISSING_MSG} Install it with:\n  {_GTK_INSTALL[family]}"
+    return f"{GTK_MISSING_MSG} Install GTK 4 and PyGObject (python3-gobject) with your package manager."
+
+
+def _os_release() -> str:
+    try:
+        return Path("/etc/os-release").read_text()
+    except OSError:
+        return ""
 
 
 def decide(has_gtk: bool, executable: str, system_python_exists: bool, already_reexec: bool) -> str:
@@ -49,5 +73,5 @@ def gui_main() -> int:
         env = dict(os.environ, VOLTMON_REEXEC="1")
         env["PYTHONPATH"] = os.pathsep.join(p for p in (pkg_parent, env.get("PYTHONPATH", "")) if p)
         os.execve(SYSTEM_PYTHON, [SYSTEM_PYTHON, "-m", "voltmon", "--gui"], env)
-    print(GTK_MISSING_MSG, file=sys.stderr)
+    print(gtk_install_hint(_os_release()), file=sys.stderr)
     return 1

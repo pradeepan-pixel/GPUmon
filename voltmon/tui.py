@@ -244,6 +244,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{label:<10} ~{gb:5.1f} GB  {'✓ fits' if ok else '✗ too big'}  (VRAM {vram:.0f} GB)")
         return 0
     if a.gui:
+        if a.gpu != 0:
+            print("--gpu works with the terminal dashboard only; the window always shows the first GPU", file=sys.stderr)
+            return 2
         from .launch import gui_main
         return gui_main()
     try:
