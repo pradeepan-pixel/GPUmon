@@ -113,10 +113,10 @@ def run(stdscr, interval: float, gpu: int = 0):
                                     f"mem {s.clock_mem:.0f}/{s.clock_mem_max:.0f} MHz", curses.A_DIM); y += 2
 
                 sw = max(10, w - 10)
-                for label, vals, top, col in (("Load", hist.util, 100, c["green"]),
-                                              ("VRAM", hist.mem, s.mem_total, c["violet"]),
-                                              ("Temp", hist.temp, 100, tcol)):
-                    stdscr.addstr(y, 1, f"{label:<6}", curses.A_DIM)
+                for row, vals, top, col in (("Load", hist.util, 100, c["green"]),
+                                            ("VRAM", hist.mem, s.mem_total, c["violet"]),
+                                            ("Temp", hist.temp, 100, tcol)):
+                    stdscr.addstr(y, 1, f"{row:<6}", curses.A_DIM)
                     stdscr.addstr(core.spark(vals, top, sw - 1), col); y += 1
                 y += 1
 
@@ -177,8 +177,8 @@ def run(stdscr, interval: float, gpu: int = 0):
                 b = float(ans)
                 vram = (sample.mem_total if sample else 4096) / 1024
                 extra = [f"{b:g}B on {vram:.0f} GB (inference, rough):"] + [
-                    f"{label:<10} ~{gb:5.1f} GB  {'✓ fits' if ok else '✗ too big'}"
-                    for label, gb, ok in core.fit_table(b, vram)
+                    f"{prec:<10} ~{gb:5.1f} GB  {'✓ fits' if ok else '✗ too big'}"
+                    for prec, gb, ok in core.fit_table(b, vram)
                 ]
             except ValueError:
                 msg = "Not a number"
