@@ -65,7 +65,7 @@ Windows, macOS and AMD/Intel GPUs are not supported yet.
 ```bash
 pipx ensurepath          # once, then open a new terminal
 pipx install voltmon
-voltmon setup            # add --autostart to open the window at login
+voltmon setup            # add --autostart to open the window at login (--no-autostart turns it off)
 ```
 
 Then **log out and back in once**. GNOME only starts a new top-bar extension after a fresh login.
@@ -106,6 +106,7 @@ Your settings stay in `~/.config/voltmon`. Delete that folder to remove them too
 | `voltmon --gpu 1` | Show the second GPU (counting from 0) |
 | `voltmon -i 1` | Refresh every second (default 2) |
 | `voltmon-gui` | Open the window |
+| `voltmon setup --autostart` / `--no-autostart` | Open the window at login, or stop doing so |
 | Top bar: click | Menu with details, processes and Volt's settings |
 | Top bar: middle-click | Open the window |
 

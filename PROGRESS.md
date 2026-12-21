@@ -99,6 +99,10 @@ The fixed version is installed on your laptop and starts at your next login.
 - **Voltmon 1.0.0 is live: https://pypi.org/project/voltmon/** Anyone can now run `pipx install voltmon`.
 - Practice upload to test.pypi.org first, then the real one. Both were installed into a clean Python and checked: they read the GPU, and the top-bar files match this repo.
 
+### Version 1.0.1
+- Fixed the small issues from the review (see `CHANGELOG.md`).
+- **You wrote the autostart fix yourself:** `voltmon setup --no-autostart` turns autostart off, and a plain `voltmon setup` keeps your choice. Four tests cover it.
+
 ## Next
 - Fix the GitHub billing lock, so the automatic tests run on every push.
 - Version 1.1: the extension checks the app's version, then submit the top bar to extensions.gnome.org.
