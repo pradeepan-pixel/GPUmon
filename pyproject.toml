@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -30,10 +30,11 @@ voltmon = "voltmon.cli:main"
 voltmon-gui = "voltmon.launch:gui_main"
 
 [tool.setuptools]
-packages = ["voltmon"]
+packages = ["voltmon", "voltmon.data", "voltmon.extension"]
 
 [tool.setuptools.package-data]
-voltmon = ["data/*", "extension/*"]
+"voltmon.data" = ["*"]
+"voltmon.extension" = ["*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

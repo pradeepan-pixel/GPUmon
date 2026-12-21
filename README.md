@@ -4,9 +4,9 @@
 
 *Your NVIDIA GPU at a glance, right in the GNOME top bar, with Volt walking along the bottom of your screen.*
 
-![Voltmon in the GNOME top bar at 100% load](docs/images/topbar.png)
+![Voltmon in the GNOME top bar at 100% load](https://raw.githubusercontent.com/pradeepan-pixel/GPUmon/main/docs/images/topbar.png)
 
-![Volt announcing a new GPU job and walking along the bottom of the screen](docs/images/volt.gif)
+![Volt announcing a new GPU job and walking along the bottom of the screen](https://raw.githubusercontent.com/pradeepan-pixel/GPUmon/main/docs/images/volt.gif)
 
 ## Why I built this
 
@@ -36,8 +36,8 @@ Volt, the little bot that walks along the bottom of my screen, warns me when the
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/menu.png" alt="The top-bar menu" width="300"><br>The top-bar menu</td>
-    <td align="center"><img src="docs/images/window.png" alt="The Voltmon window" width="380"><br>The window, with "Will it fit?"</td>
+    <td align="center"><img src="https://raw.githubusercontent.com/pradeepan-pixel/GPUmon/main/docs/images/menu.png" alt="The top-bar menu" width="300"><br>The top-bar menu</td>
+    <td align="center"><img src="https://raw.githubusercontent.com/pradeepan-pixel/GPUmon/main/docs/images/window.png" alt="The Voltmon window" width="380"><br>The window, with "Will it fit?"</td>
   </tr>
 </table>
 
@@ -123,4 +123,4 @@ cd GPUmon
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/pradeepan-pixel/GPUmon/blob/main/LICENSE).
