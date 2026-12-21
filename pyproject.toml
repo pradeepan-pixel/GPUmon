@@ -27,7 +27,7 @@ Homepage = "https://github.com/pradeepan-pixel/GPUmon"
 
 [project.scripts]
 voltmon = "voltmon.cli:main"
-voltmon-gui = "voltmon.gui:main"
+voltmon-gui = "voltmon.launch:gui_main"
 
 [tool.setuptools]
 packages = ["voltmon"]

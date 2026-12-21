@@ -9,8 +9,8 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 |---|---|---|
 | 1 | Rename to Voltmon and package it for pipx | ✅ done |
 | 2 | GPU reading: every GPU, stable process list, no-driver message | ✅ done |
-| 3 | Terminal and window: `--gpu N`, "GPU 1 of 2", window works after pipx | ⏳ next |
-| 4 | `voltmon setup`: install, remove, autostart, move over from gpumon | ⬜ |
+| 3 | Terminal and window: `--gpu N`, "GPU 1 of 2", window works after pipx | ✅ done |
+| 4 | `voltmon setup`: install, remove, autostart, move over from gpumon | ⏳ next |
 | 5 | Top bar: shared parsing, "uninstalled" message, safer menu | ⬜ |
 | 6 | README, GitHub Actions tests, new install scripts | ⬜ |
 | 7 | Live test on your laptop (asks you first) | ⬜ |
@@ -29,8 +29,15 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 - Missing driver gives one clear message: "No NVIDIA driver found: Voltmon needs an NVIDIA GPU with its driver installed".
 - 10 new tests using saved sample output in `tests/fixtures/`, including laptops that report `[N/A]`. They need no GPU.
 
+### Part 3: terminal and window
+- `voltmon --gpu N` picks a GPU (counting from 0). With more than one GPU, the header says "GPU 1 of 2". A GPU that doesn't exist gives one clear line, `GPU 3 not found: this computer has 1`, instead of a crash.
+- Without the NVIDIA driver, the terminal and the window show "No NVIDIA driver found…" (and no longer suggest `modprobe`).
+- New `voltmon/launch.py`: when pipx hides Ubuntu's GTK, the window restarts itself on the system Python. If GTK isn't installed at all, it prints the exact `apt install` line.
+- Bug found and fixed while testing: pipx's Python is a shortcut to the system Python, so the first version thought it already *was* the system Python and gave up. A test now covers this.
+- Checked on your laptop: `--snap`, `--gpu 3` and `--fit 7` work, and the window opens from an isolated Python like pipx uses.
+
 ## Next
-Part 3: the terminal dashboard and window use the new GPU reading (`voltmon --gpu N`, "GPU 1 of 2"), and the window starts even when installed by pipx.
+Part 4: `voltmon setup`, which installs the top bar and app-menu entry, removes the old gpumon, and moves your settings over.
 
 ## Decisions you made
 - Name: **Voltmon**, full name *Visual Overview of Load & Temperature*.

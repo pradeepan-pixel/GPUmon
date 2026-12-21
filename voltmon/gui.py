@@ -192,14 +192,20 @@ class Window(Gtk.ApplicationWindow):
             self.render_procs([])
             return True
         try:
-            s = core.read_sample()
+            samples = core.read_samples()
+        except core.NoDriverError as e:
+            self.title.set_label(f"✗ {e}")
+            self.subtitle.set_label("")
+            return True
         except core.GpuError as e:
             self.title.set_label(f"✗ {e}")
             self.subtitle.set_label("Driver module not loaded? Try: sudo modprobe nvidia")
             return True
+        s = samples[0]
+        label = core.gpu_label(0, len(samples))
         self.sample = s
         self.hist.push(s)
-        self.title.set_label(f"{'◉' if s.util > 5 else '○'}  {s.short_name}")
+        self.title.set_label(f"{'◉' if s.util > 5 else '○'}  {s.short_name}{f' · {label}' if label else ''}")
         self.subtitle.set_label(f"driver {s.driver} · sm_{s.compute_cap.replace('.', '')} · {s.pstate}")
         for name, frac, text in (
             ("Load", s.util / 100, f"{s.util:.0f}%"),

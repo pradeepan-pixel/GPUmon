@@ -42,7 +42,7 @@ def _prompt(stdscr, text):
     return ans.strip()
 
 
-def run(stdscr, interval: float):
+def run(stdscr, interval: float, gpu: int = 0):
     curses.curs_set(0)
     curses.use_default_colors()
     curses.init_pair(1, 118, -1) if curses.COLORS >= 256 else curses.init_pair(1, curses.COLOR_GREEN, -1)
@@ -60,6 +60,8 @@ def run(stdscr, interval: float):
     hist = core.History(200)
     sample: core.Sample | None = None
     error: str | None = None
+    no_driver = False
+    label = ""
     procs: list[core.Proc] = []
     sel = 0
     msg = ""
@@ -72,12 +74,16 @@ def run(stdscr, interval: float):
         if now - last >= interval:
             last = now
             try:
-                sample = core.read_sample()
+                samples = core.read_samples()
+                sample = core.pick_gpu(samples, gpu)
+                label = core.gpu_label(gpu, len(samples))
                 error = None
                 hist.push(sample)
                 procs = core.read_procs()
+            except core.NoDriverError as e:
+                error, sample, no_driver = str(e), None, True
             except core.GpuError as e:
-                error, sample = str(e), None
+                error, sample, no_driver = str(e), None, False
             frame += 1
 
         stdscr.erase()
@@ -87,11 +93,14 @@ def run(stdscr, interval: float):
         try:
             if sample is None:
                 stdscr.addstr(0, 0, f"✗ {error or 'reading GPU…'}", c["red"])
-                stdscr.addstr(1, 0, "Driver module not loaded? Try: sudo modprobe nvidia", curses.A_DIM)
+                if not no_driver:
+                    stdscr.addstr(1, 0, "Driver module not loaded? Try: sudo modprobe nvidia", curses.A_DIM)
             else:
                 s = sample
                 icon = FAN[frame % 4] if s.util > 5 else "·"
                 stdscr.addstr(y, 0, f" {icon} {s.short_name}", c["green"] | curses.A_BOLD)
+                if label:
+                    stdscr.addstr(f"  {label}", c["green"])
                 stdscr.addstr(f"   driver {s.driver} · sm_{s.compute_cap.replace('.', '')} · {s.pstate}"
                               f" · every {interval:g}s", curses.A_DIM)
                 y += 2
@@ -175,12 +184,32 @@ def run(stdscr, interval: float):
                 msg = "Not a number"
 
 
-def snapshot() -> int:
+class _BadGpu(core.GpuError):
+    """--gpu names a GPU this computer doesn't have."""
+
+
+def _pick(gpu: int) -> tuple[core.Sample, str]:
+    samples = core.read_samples()
     try:
-        s = core.read_sample()
+        return core.pick_gpu(samples, gpu), core.gpu_label(gpu, len(samples))
+    except core.GpuError as e:
+        raise _BadGpu(str(e)) from e
+
+
+def snapshot(gpu: int = 0) -> int:
+    try:
+        s, label = _pick(gpu)
+    except _BadGpu as e:
+        print(e, file=sys.stderr)
+        return 2
+    except core.NoDriverError as e:
+        print(e, file=sys.stderr)
+        return 1
     except core.GpuError as e:
         print(f"GPU error: {e}", file=sys.stderr)
         return 1
+    if label:
+        print(label)
     print(f"{s.short_name} · driver {s.driver} · sm_{s.compute_cap.replace('.', '')} · {s.pstate}")
     print(f"load {s.util:.0f}% · VRAM {s.mem_used:.0f}/{s.mem_total:.0f} MiB · {s.temp:.0f}°C · "
           f"{s.power:.1f}/{s.power_cap:.0f} W")
@@ -195,25 +224,36 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--snap", action="store_true", help="print one reading and exit")
     ap.add_argument("--env", action="store_true", help="print the CUDA/PyTorch check and exit")
     ap.add_argument("--fit", type=float, metavar="B", help="will a B-billion-param model fit?")
+    ap.add_argument("--gpu", type=int, default=0, metavar="N", help="which GPU to show, counting from 0 (default 0)")
     ap.add_argument("--gui", action="store_true", help="open the desktop window instead")
     a = ap.parse_args(argv)
     if a.snap:
-        return snapshot()
+        return snapshot(a.gpu)
     if a.env:
         print(core.env_check())
         return 0
     if a.fit is not None:
         try:
-            vram = core.read_sample().mem_total / 1024
+            vram = _pick(a.gpu)[0].mem_total / 1024
+        except _BadGpu as e:
+            print(e, file=sys.stderr)
+            return 2
         except core.GpuError:
             vram = 4.0
         for label, gb, ok in core.fit_table(a.fit, vram):
             print(f"{label:<10} ~{gb:5.1f} GB  {'✓ fits' if ok else '✗ too big'}  (VRAM {vram:.0f} GB)")
         return 0
     if a.gui:
-        from . import gui
-        return gui.main()
-    curses.wrapper(run, a.interval)
+        from .launch import gui_main
+        return gui_main()
+    try:
+        _pick(a.gpu)
+    except _BadGpu as e:
+        print(e, file=sys.stderr)
+        return 2
+    except core.GpuError:
+        pass  # the dashboard shows the error itself
+    curses.wrapper(run, a.interval, a.gpu)
     return 0
 
 
