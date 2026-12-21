@@ -4,9 +4,11 @@
 
 *Your NVIDIA GPU at a glance, right in the GNOME top bar, with Volt walking along the bottom of your screen.*
 
+<!-- Screenshots: add docs/images/topbar.png and docs/images/volt.gif, then remove this comment's markers.
 ![Voltmon in the GNOME top bar](docs/images/topbar.png)
 
 ![Volt walking along the bottom of the screen](docs/images/volt.gif)
+-->
 
 ## Why I built this
 
