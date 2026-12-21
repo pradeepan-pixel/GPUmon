@@ -91,8 +91,12 @@ The fixed version is installed on your laptop and starts at your next login.
 - You pushed `main` and made the repo public: github.com/pradeepan-pixel/GPUmon
 - The automatic tests can't start yet: GitHub has locked the account because of a failed payment. The code isn't the problem (all tests pass on your laptop).
 
+### Screenshots
+- Top bar at 100%, the open menu, the window with "Will it fit?", and a GIF of Volt announcing a new GPU job and walking. All taken by you, cropped and placed in `docs/images/`.
+- Your screenshots caught a bug: the terminal dashboard showed a stray "Temp" in its top line. Fixed, with a test.
+
 ## Next
-Screenshots and the Volt GIF for the README, then the PyPI upload (test.pypi.org first).
+The PyPI upload (test.pypi.org first), so anyone can `pipx install voltmon`.
 
 ## Decisions you made
 - Name: **Voltmon**, full name *Visual Overview of Load & Temperature*.
@@ -105,7 +109,8 @@ Screenshots and the Volt GIF for the README, then the PyPI upload (test.pypi.org
 ## Your to-do
 - [x] Install pipx
 - [x] Write "Why I built this"
-- [ ] Screenshots and Volt GIF into `docs/images/` (`topbar.png`, `volt.gif`)
+- [x] Screenshots and Volt GIF (top bar, menu, window, Volt GIF) in the README
+- [ ] (Optional) A screenshot of the terminal dashboard, now that its "Temp" bug is fixed
 - [x] First push to GitHub
 - [ ] PyPI account, then upload (test.pypi.org first)
 - [x] Make the repo public

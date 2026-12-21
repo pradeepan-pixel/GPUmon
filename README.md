@@ -4,11 +4,9 @@
 
 *Your NVIDIA GPU at a glance, right in the GNOME top bar, with Volt walking along the bottom of your screen.*
 
-<!-- Screenshots: add docs/images/topbar.png and docs/images/volt.gif, then remove this comment's markers.
-![Voltmon in the GNOME top bar](docs/images/topbar.png)
+![Voltmon in the GNOME top bar at 100% load](docs/images/topbar.png)
 
-![Volt walking along the bottom of the screen](docs/images/volt.gif)
--->
+![Volt announcing a new GPU job and walking along the bottom of the screen](docs/images/volt.gif)
 
 ## Why I built this
 
@@ -35,6 +33,13 @@ Volt, the little bot that walks along the bottom of my screen, warns me when the
   - `voltmon --fit 7`: will a 7-billion-parameter model fit?
   - `voltmon --env`: is CUDA/PyTorch set up correctly?
 - **Battery-friendly.** On laptops it never wakes a sleeping GPU just to show numbers.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/menu.png" alt="The top-bar menu" width="300"><br>The top-bar menu</td>
+    <td align="center"><img src="docs/images/window.png" alt="The Voltmon window" width="380"><br>The window, with "Will it fit?"</td>
+  </tr>
+</table>
 
 ## Requirements
 
