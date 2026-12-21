@@ -13,7 +13,7 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 | 4 | `voltmon setup`: install, remove, autostart, move over from gpumon | ✅ done |
 | 5 | Top bar: shared parsing, "uninstalled" message, safer menu | ✅ done |
 | 6 | README, GitHub Actions tests, new install scripts | ✅ done |
-| 7 | Live test on your laptop (asks you first) | ⏳ next |
+| 7 | Live test on your laptop | ✅ done |
 
 ## Done
 
@@ -64,8 +64,13 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 - `.github/workflows/test.yml`: on every push, GitHub runs all the tests (Python 3.10 and 3.13, plus the JavaScript test) for free.
 - `install.sh` now uses pipx when you have it and runs `voltmon setup`. `uninstall.sh` removes things in the right order.
 
+### Part 7: live test on your laptop (2026-12-21)
+- `pipx install` of the built package, then `voltmon setup`: the old gpumon was removed, your settings and stats moved to `~/.config/voltmon/`, and the top bar and app-menu entry were installed.
+- `voltmon --snap` showed the RTX 3050. `voltmon --gpu 3 --snap` gave the clear error. `voltmon-gui` opened the window through pipx. The `voltmon` dashboard ran.
+- After logging out and back in: the Volt indicator is in the top bar (`0% | 50°`), and Volt walked out and greeted you. GNOME's logs show no errors from the extension.
+
 ## Next
-Part 7: the live test on your laptop. It replaces your current gpumon top bar with Voltmon, and you log out and back in once. **I'll ask you before starting it.**
+A final independent review of all the code, then getting it onto GitHub.
 
 ## Decisions you made
 - Name: **Voltmon**, full name *Visual Overview of Load & Temperature*.
@@ -78,8 +83,8 @@ Part 7: the live test on your laptop. It replaces your current gpumon top bar wi
 ## Your to-do
 - [x] Install pipx
 - [x] Write "Why I built this"
-- [ ] Screenshots and Volt GIF (after part 7)
-- [ ] First push to GitHub (after part 7)
+- [ ] Screenshots and Volt GIF into `docs/images/` (`topbar.png`, `volt.gif`)
+- [ ] First push to GitHub
 - [ ] PyPI account, then upload (test.pypi.org first)
 - [ ] Make the repo public
 - [ ] v1.1: submit to extensions.gnome.org
