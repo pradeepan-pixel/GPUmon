@@ -95,8 +95,14 @@ The fixed version is installed on your laptop and starts at your next login.
 - Top bar at 100%, the open menu, the window with "Will it fit?", and a GIF of Volt announcing a new GPU job and walking. All taken by you, cropped and placed in `docs/images/`.
 - Your screenshots caught a bug: the terminal dashboard showed a stray "Temp" in its top line. Fixed, with a test.
 
+### On PyPI (2026-12-21)
+- **Voltmon 1.0.0 is live: https://pypi.org/project/voltmon/** Anyone can now run `pipx install voltmon`.
+- Practice upload to test.pypi.org first, then the real one. Both were installed into a clean Python and checked: they read the GPU, and the top-bar files match this repo.
+
 ## Next
-The PyPI upload (test.pypi.org first), so anyone can `pipx install voltmon`.
+- Fix the GitHub billing lock, so the automatic tests run on every push.
+- Version 1.1: the extension checks the app's version, then submit the top bar to extensions.gnome.org.
+- Later, if people ask: the small issues from the review, AMD/Intel, KDE, Windows.
 
 ## Decisions you made
 - Name: **Voltmon**, full name *Visual Overview of Load & Temperature*.
@@ -112,7 +118,8 @@ The PyPI upload (test.pypi.org first), so anyone can `pipx install voltmon`.
 - [x] Screenshots and Volt GIF (top bar, menu, window, Volt GIF) in the README
 - [ ] (Optional) A screenshot of the terminal dashboard, now that its "Temp" bug is fixed
 - [x] First push to GitHub
-- [ ] PyPI account, then upload (test.pypi.org first)
+- [x] PyPI: practice upload to test.pypi.org, then the real one
+- [ ] Delete the "Entire account" upload tokens on pypi.org and test.pypi.org
 - [x] Make the repo public
 - [ ] Fix the GitHub billing lock (Settings → Billing, or GitHub Support) so the automatic tests can run
 - [ ] v1.1: submit to extensions.gnome.org
