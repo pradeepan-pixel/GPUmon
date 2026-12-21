@@ -1,0 +1,41 @@
+/* top bar pill */
+.gpumon-pill {
+  spacing: 5px;
+  padding: 1px 9px;
+  border-radius: 99px;
+  border: 1px solid rgba(118,185,0,0.35);
+  background-color: rgba(118,185,0,0.08);
+}
+.gpumon-pill.gpumon-busy { background-color: rgba(118,185,0,0.18); }
+.gpumon-icon { icon-size: 16px; }
+.gpumon-mini { font-family: monospace; font-size: 0.8em; color: #76b900; }
+.gpumon-num { font-weight: bold; font-feature-settings: "tnum"; }
+.gpumon-temp { color: #c9d1c0; }
+.gpumon-dot { color: #76b900; }
+
+/* dropdown rows (standard menu items) */
+.gpumon-title { font-size: 1.15em; color: #9be22d; }
+.gpumon-sub { font-size: 0.85em; color: #8f9a85; }
+.gpumon-mono { font-family: monospace; font-size: 0.92em; }
+.gpumon-volt { font-size: 0.9em; }
+
+/* Volt on the desktop */
+.gpumon-bubble {
+  spacing: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background-color: rgba(20,24,17,0.96);
+  border: 1px solid rgba(118,185,0,0.55);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+  max-width: 300px;
+}
+.gpumon-bubble-name { font-weight: bold; font-size: 0.85em; color: #8fd61a; }
+.gpumon-bubble-text { color: #eef3e8; }
+.gpumon-bubble-buttons { spacing: 6px; margin-top: 4px; }
+.gpumon-bubble-btn {
+  padding: 4px 12px; border-radius: 99px; font-size: 0.9em;
+  background-color: rgba(255,255,255,0.08); color: #dfe6d6;
+}
+.gpumon-bubble-btn:hover { background-color: rgba(255,255,255,0.16); }
+.gpumon-bubble-btn.primary { background-color: rgba(118,185,0,0.3); color: #c8f57a; }
+.gpumon-bubble-btn.primary:hover { background-color: rgba(118,185,0,0.45); }

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Voltmon
+GenericName=GPU Monitor
+Comment=Visual Overview of Load & Temperature for NVIDIA GPUs
+Exec=voltmon-gui
+Icon=voltmon
+Terminal=false
+Categories=System;Monitor;Utility;
+Keywords=nvidia;gpu;cuda;vram;monitor;volt;
+StartupWMClass=io.github.pradeepan_pixel.Voltmon
