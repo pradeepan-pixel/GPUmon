@@ -46,15 +46,24 @@ Volt, the little bot that walks along the bottom of my screen, warns me when the
 - Linux with an **NVIDIA GPU** and the NVIDIA driver (`nvidia-smi` must work)
 - **GNOME Shell** for the top-bar indicator. Tested on GNOME 50; 45–49 should work but are untested. The terminal dashboard and window work on any desktop.
 - Python 3.10 or newer
-- For the window only: `sudo apt install python3-gi gir1.2-gtk-4.0`
+- For the window only, GTK 4 for Python (see the table below)
 
 Windows, macOS and AMD/Intel GPUs are not supported yet.
 
 ## Install
 
+**1. Install pipx** (and GTK 4 for Python, for the window) with your distro's package manager:
+
+| Distro | Command |
+|---|---|
+| Ubuntu, Debian, Linux Mint, Pop!_OS | `sudo apt install pipx python3-gi gir1.2-gtk-4.0` |
+| Fedora | `sudo dnf install pipx python3-gobject gtk4` |
+| Arch, Manjaro, EndeavourOS | `sudo pacman -S python-pipx python-gobject gtk4` |
+
+**2. Install Voltmon:**
+
 ```bash
-sudo apt install pipx
-pipx ensurepath          # then open a new terminal
+pipx ensurepath          # once, then open a new terminal
 pipx install voltmon
 voltmon setup            # add --autostart to open the window at login
 ```
