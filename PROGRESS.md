@@ -8,8 +8,8 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 | # | Part | Status |
 |---|---|---|
 | 1 | Rename to Voltmon and package it for pipx | ✅ done |
-| 2 | GPU reading: every GPU, stable process list, no-driver message | ⏳ next |
-| 3 | Terminal and window: `--gpu N`, "GPU 1 of 2", window works after pipx | ⬜ |
+| 2 | GPU reading: every GPU, stable process list, no-driver message | ✅ done |
+| 3 | Terminal and window: `--gpu N`, "GPU 1 of 2", window works after pipx | ⏳ next |
 | 4 | `voltmon setup`: install, remove, autostart, move over from gpumon | ⬜ |
 | 5 | Top bar: shared parsing, "uninstalled" message, safer menu | ⬜ |
 | 6 | README, GitHub Actions tests, new install scripts | ⬜ |
@@ -23,8 +23,14 @@ Design: [docs/design/2026-12-21-voltmon-v1-design.md](docs/design/2026-12-21-vol
 - Everywhere a user sees "GPU Monitor" now says "Voltmon". Extension ID: `voltmon@pradeepan-pixel.github.io`.
 - First automated tests: `tests/test_package.py` checks the version and that every extension file is inside the package.
 
+### Part 2: GPU reading
+- Reads **every GPU**, not just the first (`parse_samples`, `pick_gpu`, `gpu_label` in `voltmon/core.py`).
+- The process list now comes from NVIDIA's stable CSV output. The printed table is only used to add graphics processes, so a driver update that changes the table can't empty the list any more.
+- Missing driver gives one clear message: "No NVIDIA driver found: Voltmon needs an NVIDIA GPU with its driver installed".
+- 10 new tests using saved sample output in `tests/fixtures/`, including laptops that report `[N/A]`. They need no GPU.
+
 ## Next
-Part 2: read every GPU, read the process list from NVIDIA's stable CSV output, and show "No NVIDIA driver found" clearly.
+Part 3: the terminal dashboard and window use the new GPU reading (`voltmon --gpu N`, "GPU 1 of 2"), and the window starts even when installed by pipx.
 
 ## Decisions you made
 - Name: **Voltmon**, full name *Visual Overview of Load & Temperature*.

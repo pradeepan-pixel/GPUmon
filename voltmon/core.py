@@ -78,6 +78,13 @@ class GpuError(RuntimeError):
     pass
 
 
+NO_DRIVER_MSG = "No NVIDIA driver found: Voltmon needs an NVIDIA GPU with its driver installed"
+
+
+class NoDriverError(GpuError):
+    """nvidia-smi is not installed: no NVIDIA driver on this computer."""
+
+
 def _nvidia_sysfs() -> str | None:
     import glob
     for d in glob.glob("/sys/bus/pci/devices/*"):
@@ -108,21 +115,8 @@ def have_nvidia_smi() -> bool:
     return shutil.which("nvidia-smi") is not None
 
 
-def read_sample() -> Sample:
-    try:
-        r = subprocess.run(
-            ["nvidia-smi", f"--query-gpu={QUERY}", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=8,
-        )
-    except FileNotFoundError as e:
-        raise GpuError("nvidia-smi not found: NVIDIA driver not installed") from e
-    except subprocess.TimeoutExpired as e:
-        raise GpuError("nvidia-smi timed out") from e
-    if r.returncode != 0:
-        msg = (r.stdout + r.stderr).strip().splitlines()
-        raise GpuError(msg[0] if msg else "nvidia-smi failed")
-    f = [x.strip() for x in r.stdout.strip().splitlines()[0].split(",")]
-    f += [""] * (14 - len(f))
+def _sample_from_fields(f: list[str]) -> Sample:
+    f = f + [""] * (14 - len(f))
     return Sample(
         name=f[0] or "GPU",
         util=_num(f[1]), mem_used=_num(f[2]), mem_total=_num(f[3], 1),
@@ -133,20 +127,66 @@ def read_sample() -> Sample:
     )
 
 
+def parse_samples(csv_text: str) -> list[Sample]:
+    """One Sample per GPU from `nvidia-smi --query-gpu=QUERY --format=csv,noheader,nounits`."""
+    out = [
+        _sample_from_fields([x.strip() for x in line.split(",")])
+        for line in csv_text.splitlines()
+        if line.strip()
+    ]
+    if not out:
+        raise GpuError("nvidia-smi returned no GPUs")
+    return out
+
+
+def _smi(args: list[str]) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(["nvidia-smi", *args], capture_output=True, text=True, timeout=8)
+    except FileNotFoundError as e:
+        raise NoDriverError(NO_DRIVER_MSG) from e
+    except subprocess.TimeoutExpired as e:
+        raise GpuError("nvidia-smi timed out") from e
+
+
+def read_samples() -> list[Sample]:
+    r = _smi([f"--query-gpu={QUERY}", "--format=csv,noheader,nounits"])
+    if r.returncode != 0:
+        msg = (r.stdout + r.stderr).strip().splitlines()
+        raise GpuError(msg[0] if msg else "nvidia-smi failed")
+    return parse_samples(r.stdout)
+
+
+def pick_gpu(samples: list[Sample], index: int) -> Sample:
+    if not 0 <= index < len(samples):
+        raise GpuError(f"GPU {index} not found: this computer has {len(samples)}")
+    return samples[index]
+
+
+def gpu_label(index: int, count: int) -> str:
+    return "" if count <= 1 else f"GPU {index + 1} of {count}"
+
+
 _PROC_ROW = re.compile(
     r"^\|\s+\S+\s+\S+\s+\S+\s+(\d+)\s+([CG+]+)\s+(.+?)\s+(\d+|N/A)(?:MiB)?\s*\|$"
 )
 
 
-def read_procs() -> list[Proc]:
-    """Processes from the plain nvidia-smi table (lists graphics and compute)."""
-    try:
-        r = subprocess.run(["nvidia-smi"], capture_output=True, text=True, timeout=8)
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        return []
+def parse_compute_apps(csv_text: str) -> list[Proc]:
+    """Compute (CUDA) processes from `--query-compute-apps=pid,process_name,used_memory`."""
+    out: list[Proc] = []
+    for line in csv_text.splitlines():
+        parts = [x.strip() for x in line.split(",")]
+        if len(parts) >= 2 and parts[0].isdigit():
+            mib = parts[2] if len(parts) > 2 else ""
+            out.append(Proc(int(parts[0]), "C", parts[1], int(mib) if mib.isdigit() else None))
+    return out
+
+
+def parse_proc_table(text: str) -> list[Proc]:
+    """Processes from the printed nvidia-smi table (lists graphics as well as compute)."""
     out: list[Proc] = []
     in_table = False
-    for line in r.stdout.splitlines():
+    for line in text.splitlines():
         if "Processes:" in line:
             in_table = True
             continue
@@ -156,6 +196,30 @@ def read_procs() -> list[Proc]:
         if m:
             out.append(Proc(int(m[1]), m[2], m[3], None if m[4] == "N/A" else int(m[4])))
     return out
+
+
+def merge_procs(compute: list[Proc], table: list[Proc]) -> list[Proc]:
+    """Compute list first (stable source); the table only adds graphics processes."""
+    out = list(compute)
+    by_pid = {p.pid: p for p in out}
+    for t in table:
+        if t.pid in by_pid:
+            if "G" in t.kind:
+                by_pid[t.pid].kind = t.kind
+        else:
+            out.append(t)
+            by_pid[t.pid] = t
+    return out
+
+
+def read_procs() -> list[Proc]:
+    try:
+        apps = _smi(["--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"])
+        table = _smi([])
+    except GpuError:
+        return []
+    compute = parse_compute_apps(apps.stdout) if apps.returncode == 0 else []
+    return merge_procs(compute, parse_proc_table(table.stdout))
 
 
 def kill(pid: int, force: bool = False) -> str:
