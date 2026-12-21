@@ -86,8 +86,13 @@ The fixed version is installed on your laptop and starts at your next login.
 - `uninstall.sh` misses a custom pipx bin folder
 - the package test doesn't list `parse.js`
 
+### On GitHub (2026-12-21)
+- History cleaned before the first push: no tool marks anywhere, only your GitHub stand-in email.
+- You pushed `main` and made the repo public: github.com/pradeepan-pixel/GPUmon
+- The automatic tests can't start yet: GitHub has locked the account because of a failed payment. The code isn't the problem (all tests pass on your laptop).
+
 ## Next
-Getting it onto GitHub: you do the first push.
+Screenshots and the Volt GIF for the README, then the PyPI upload (test.pypi.org first).
 
 ## Decisions you made
 - Name: **Voltmon**, full name *Visual Overview of Load & Temperature*.
@@ -101,7 +106,8 @@ Getting it onto GitHub: you do the first push.
 - [x] Install pipx
 - [x] Write "Why I built this"
 - [ ] Screenshots and Volt GIF into `docs/images/` (`topbar.png`, `volt.gif`)
-- [ ] First push to GitHub
+- [x] First push to GitHub
 - [ ] PyPI account, then upload (test.pypi.org first)
-- [ ] Make the repo public
+- [x] Make the repo public
+- [ ] Fix the GitHub billing lock (Settings → Billing, or GitHub Support) so the automatic tests can run
 - [ ] v1.1: submit to extensions.gnome.org
