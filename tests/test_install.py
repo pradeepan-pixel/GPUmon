@@ -184,3 +184,111 @@ def test_autostart_turned_off(tmp_path):
 
 def test_plain_install_does_not_create_autostart(tmp_path):
     assert not _install(tmp_path, autostart=None).autostart.exists()
+
+
+# ---------- the store wins: a top bar from extensions.gnome.org is never touched ----------
+
+def _fake_top_bar(ext_dir, version_name=None, mark=False):
+    ext_dir.mkdir(parents=True)
+    meta = {"uuid": install.UUID, "name": "Voltmon"}
+    if version_name:
+        meta["version-name"] = version_name
+    (ext_dir / "metadata.json").write_text(json.dumps(meta))
+    (ext_dir / "only-here.txt").write_text("this copy")
+    if mark:
+        (ext_dir / install.SETUP_MARK).write_text("")
+
+
+def test_came_from_store(tmp_path):
+    ext = tmp_path / "ext"
+    assert install.came_from_store(ext) is False  # nothing installed
+    _fake_top_bar(ext, version_name="1.1.0")
+    assert install.came_from_store(ext) is True  # no mark: the store put it there
+    (ext / install.SETUP_MARK).write_text("")
+    assert install.came_from_store(ext) is False  # setup's own copy
+
+
+def test_copy_from_1_0_counts_as_setups_own(tmp_path):
+    # setup 1.0.x wrote no mark, but its metadata.json had no version-name
+    ext = tmp_path / "ext"
+    _fake_top_bar(ext)
+    assert install.came_from_store(ext) is False
+
+
+def test_broken_copy_counts_as_setups_own(tmp_path):
+    ext = tmp_path / "ext"
+    ext.mkdir()
+    assert install.came_from_store(ext) is False  # no metadata.json
+    (ext / "metadata.json").write_text("{not json")
+    assert install.came_from_store(ext) is False
+
+
+def test_setup_marks_its_copy(tmp_path):
+    assert (_install(tmp_path).ext_dir / install.SETUP_MARK).is_file()
+
+
+def test_store_copy_left_alone(tmp_path):
+    p = _paths(tmp_path)
+    _fake_top_bar(p.ext_dir, version_name="1.1.0")
+    _install(tmp_path)
+    assert (p.ext_dir / "only-here.txt").is_file()
+    assert not (p.ext_dir / install.SETUP_MARK).exists()
+    assert p.desktop.is_file() and p.paths_json.is_file()  # the app parts are still installed
+
+
+def test_setup_copy_from_1_0_is_replaced(tmp_path):
+    p = _paths(tmp_path)
+    _fake_top_bar(p.ext_dir)
+    _install(tmp_path)
+    assert not (p.ext_dir / "only-here.txt").exists()
+    assert (p.ext_dir / install.SETUP_MARK).is_file()
+
+
+def test_remove_leaves_store_copy(tmp_path):
+    p = _paths(tmp_path)
+    _fake_top_bar(p.ext_dir, version_name="1.1.0")
+    _install(tmp_path)
+    install.remove_files(p)
+    assert (p.ext_dir / "only-here.txt").is_file()
+    assert not p.desktop.exists()
+
+
+def test_setup_with_store_copy_does_not_enable_or_ask_for_relogin(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(install, "preflight", lambda: [])
+    monkeypatch.setattr(install, "_run", lambda *a: None)
+    enabled = []
+    monkeypatch.setattr(install, "enable_extension", enabled.append)
+    _fake_top_bar(_paths(tmp_path).ext_dir, version_name="1.1.0")
+    assert install.main(["--yes"]) == 0
+    out = capsys.readouterr().out
+    assert enabled == []
+    assert "extensions.gnome.org" in out
+    assert install.RELOGIN_MSG not in out
+
+
+def test_setup_mark_name_matches_extension():
+    src = (Path(__file__).parent.parent / "voltmon" / "extension" / "extension.js").read_text()
+    assert f"const SETUP_MARK = '{install.SETUP_MARK}';" in src
+
+
+def test_package_never_ships_the_mark():
+    from importlib.resources import files
+
+    assert not files("voltmon").joinpath("extension", install.SETUP_MARK).is_file()
+
+
+def test_store_copy_found_by_relative_path(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    _fake_top_bar(Path("ext"), version_name="1.1.0")
+    assert install.came_from_store(Path("ext")) is True
+
+
+def test_unreadable_metadata_counts_as_setups_own(tmp_path):
+    ext = tmp_path / "ext"
+    _fake_top_bar(ext, version_name="1.1.0")
+    (ext / "metadata.json").chmod(0o000)  # can't be read
+    try:
+        assert install.came_from_store(ext) is False
+    finally:
+        (ext / "metadata.json").chmod(0o644)

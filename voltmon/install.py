@@ -19,6 +19,8 @@ from .core import NO_DRIVER_MSG
 UUID = "voltmon@pradeepan-pixel.github.io"
 DESKTOP_ID = "io.github.pradeepan_pixel.Voltmon.desktop"
 OLD_UUID = "gpumon@local"
+SETUP_MARK = ".voltmon-setup"  # in every top-bar copy setup installs; extension.js checks for it too
+STORE_MSG = "The top bar came from extensions.gnome.org, so GNOME keeps it updated: setup left it alone."
 NO_GNOME_MSG = ("GNOME Shell not found: the top-bar indicator only works on GNOME. "
                 "The terminal dashboard and window still work.")
 RELOGIN_MSG = "Log out and back in once to see Volt in your top bar."
@@ -88,11 +90,34 @@ def desktop_exec(program: Path) -> str:
     return f'"{text}"'
 
 
+def came_from_store(ext_dir: Path) -> bool:
+    if not ext_dir.exists():
+        return False
+    mark = ext_dir / SETUP_MARK
+    if mark.exists():
+        return False
+    metadata = ext_dir / "metadata.json"
+    if not metadata.exists() or not metadata.is_file():
+        return False
+    try:
+        data = json.loads(metadata.read_text())
+    except (OSError, json.JSONDecodeError):
+        return False
+    if "version-name" not in data:
+        return False
+    return True
+
+
 def install_files(p: Paths, gui: Path, cli: Path, autostart: bool | None) -> None:
     pkg = files("voltmon")
-    if p.ext_dir.exists():
-        shutil.rmtree(p.ext_dir)
-    _copy_tree(pkg / "extension", p.ext_dir)
+    if not came_from_store(p.ext_dir):
+        if p.ext_dir.exists():
+            shutil.rmtree(p.ext_dir)
+        _copy_tree(pkg / "extension", p.ext_dir)
+        (p.ext_dir / SETUP_MARK).write_text(
+            "Installed by voltmon setup. Without this file, setup thinks the top bar came from\n"
+            "extensions.gnome.org and leaves it alone.\n"
+        )
 
     p.icon.parent.mkdir(parents=True, exist_ok=True)
     p.icon.write_bytes((pkg / "data" / "voltmon.svg").read_bytes())
@@ -114,7 +139,8 @@ def install_files(p: Paths, gui: Path, cli: Path, autostart: bool | None) -> Non
 
 
 def remove_files(p: Paths) -> None:
-    shutil.rmtree(p.ext_dir, ignore_errors=True)
+    if not came_from_store(p.ext_dir):
+        shutil.rmtree(p.ext_dir, ignore_errors=True)
     for f in (p.desktop, p.icon, p.autostart, p.paths_json):
         f.unlink(missing_ok=True)
 
@@ -222,8 +248,12 @@ def main(argv: list[str]) -> int:
     home = Path.home()
     p = paths_for(home)
 
+    store = came_from_store(p.ext_dir)
     if a.remove:
-        disable_extension(UUID)
+        if store:
+            print("The top bar came from extensions.gnome.org: remove it in Extension Manager if you want it gone.")
+        else:
+            disable_extension(UUID)
         remove_files(p)
         print("Removed. Your settings in ~/.config/voltmon were kept. Now run: pipx uninstall voltmon")
         return 0
@@ -248,14 +278,15 @@ def main(argv: list[str]) -> int:
             print(f"warning: could not find the {name} program; the app-menu entry will look for it on PATH")
     autostart = True if a.autostart else False if a.no_autostart else None  # None: keep as it is
     install_files(p, gui or Path("voltmon-gui"), cli or Path("voltmon"), autostart)
-    enable_extension(UUID)
+    if not store:
+        enable_extension(UUID)
     _run("update-desktop-database", str(p.desktop.parent))
     _run("gtk-update-icon-cache", "-q", str(home / ".local/share/icons/hicolor"))
 
-    print("Installed: Voltmon in your app menu, and the top-bar indicator.")
+    print("Installed: Voltmon in your app menu." if store else "Installed: Voltmon in your app menu, and the top-bar indicator.")
     if a.autostart:
         print("The Voltmon window will open at login.")
     elif a.no_autostart:
         print("The Voltmon window will no longer open at login.")
-    print(RELOGIN_MSG)
+    print(STORE_MSG if store else RELOGIN_MSG)
     return 0
