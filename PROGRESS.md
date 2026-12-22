@@ -110,6 +110,7 @@ The fixed version is installed on your laptop and starts at your next login.
 - The menu tells you how to get the app if it's missing, and when the app and top bar are on different versions.
 - **You wrote `came_from_store`:** `voltmon setup` leaves a top bar from the store alone. You also fixed the two edge cases the extra tests found (`is_file`, unreadable files).
 - `python3 tools/pack_extension.py` builds the store zip in `dist-extension/`.
+- Live test found a bug (the menu said "Expected function for callback argument"): running programs moved to `run.js`, and `tests/js/test_run.js` now really runs and cancels programs with gjs, so this kind of bug is caught before your laptop.
 
 ## Next
 - 1.1: review, live test, practise explaining the code, then submit the zip to extensions.gnome.org.

@@ -8,6 +8,7 @@ PKG_FILES = [
     "extension/extension.js",
     "extension/roamer.js",
     "extension/parse.js",
+    "extension/run.js",
     "extension/stylesheet.css",
     *(f"extension/volt-{f}.svg" for f in ("idle", "blink", "work", "hot", "sleep")),
     "data/voltmon.svg",

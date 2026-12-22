@@ -90,7 +90,8 @@ def test_programs_are_stopped_when_disabled():
     assert len(calls) >= 5
     assert [argv for argv, cancellable in calls if not cancellable] == []
     assert "this._cancellable.cancel()" in _body(SRC, "    disable() {")
-    assert "force_exit()" in _body(SRC, "function run(")
+    run_js = (Path(__file__).parent.parent / "voltmon" / "extension" / "run.js").read_text()
+    assert "force_exit()" in run_js  # tests/js/test_run.js runs it for real
 
 
 def test_volt_has_one_wander_loop():

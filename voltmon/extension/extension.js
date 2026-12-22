@@ -9,6 +9,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {Roamer} from './roamer.js';
+import {run} from './run.js';
 import {QUERY, NO_DRIVER_MSG, parseGpuCsv, parseComputeApps, parseProcTable, mergeProcs, gpuLabel, versionNote} from './parse.js';
 
 const SETTINGS_PATH = GLib.build_filenamev([GLib.get_user_config_dir(), 'voltmon', 'settings.json']);
@@ -100,34 +101,6 @@ const spark = (values, top, width) => values.slice(-width)
 function barMarkup(frac, color) {
     const n = Math.round(Math.max(0, Math.min(1, frac)) * BAR);
     return `<span foreground="${color}">${'█'.repeat(n)}</span><span foreground="${DIM}">${'░'.repeat(BAR - n)}</span>`;
-}
-
-// Runs a program and waits for it. Cancelling `cancellable` (disable() does) stops it.
-function run(argv, cancellable) {
-    return new Promise(resolve => {
-        if (cancellable.is_cancelled()) {
-            resolve({ok: false, out: '', err: 'cancelled'});
-            return;
-        }
-        try {
-            const p = Gio.Subprocess.new(argv,
-                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
-            const cancelId = cancellable.connect('cancelled', () => p.force_exit());
-            p.communicate_utf8_async(null, cancellable, (proc, res) => {
-                cancellable.disconnect(cancelId);
-                try {
-                    const [, out, err] = proc.communicate_utf8_finish(res);
-                    resolve({ok: proc.get_successful(), out: out ?? '', err: err ?? ''});
-                } catch (e) {
-                    resolve({ok: false, out: '', err: String(e)});
-                }
-            });
-        } catch (e) {
-            // The program itself is missing (e.g. nvidia-smi without the NVIDIA driver)
-            const missing = e instanceof GLib.Error && e.matches(GLib.spawn_error_quark(), GLib.SpawnError.NOENT);
-            resolve({ok: false, missing, out: '', err: String(e)});
-        }
-    });
 }
 
 function readText(path) {
