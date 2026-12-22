@@ -103,7 +103,7 @@ The fixed version is installed on your laptop and starts at your next login.
 - Fixed the small issues from the review (see `CHANGELOG.md`).
 - **You wrote the autostart fix yourself:** `voltmon setup --no-autostart` turns autostart off, and a plain `voltmon setup` keeps your choice. Four tests cover it.
 
-### Version 1.1 (in progress, branch `v1.1`)
+### Version 1.1 (released 2026-12-22: tag `v1.1.0`, on PyPI)
 - Design: `docs/design/2026-12-22-voltmon-1.1-store-design.md`. You chose **"the store wins"**.
 - Volt's timer bug fixed: turning the top bar off mid-walk no longer leaves timers behind.
 - `metadata.json` follows the store's rules: no `version`, a `version-name`, and the clipboard is mentioned.
@@ -113,7 +113,7 @@ The fixed version is installed on your laptop and starts at your next login.
 - Live test found a bug (the menu said "Expected function for callback argument"): running programs moved to `run.js`, and `tests/js/test_run.js` now really runs and cancels programs with gjs, so this kind of bug is caught before your laptop.
 
 ## Next
-- 1.1: review, live test, practise explaining the code, then submit the zip to extensions.gnome.org.
+- 1.1: wait for the store review (the result comes by email). Meanwhile, practise explaining the code.
 - Fix the GitHub billing lock, so the automatic tests run on every push.
 - Later, if people ask: AMD/Intel, KDE, Windows.
 
@@ -136,4 +136,4 @@ The fixed version is installed on your laptop and starts at your next login.
 - [ ] Delete the "Entire account" upload tokens on pypi.org and test.pypi.org
 - [x] Make the repo public
 - [ ] Fix the GitHub billing lock (Settings → Billing, or GitHub Support) so the automatic tests can run
-- [ ] v1.1: submit to extensions.gnome.org
+- [x] v1.1: submit to extensions.gnome.org (2026-12-22, waiting for review: https://extensions.gnome.org/extension/12464/voltmon/)
