@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
+import Pango from 'gi://Pango';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -44,6 +45,7 @@ export class Roamer {
         this._remind = true;
         this._hiddenUntil = 0;
         this._focusTimer = null;
+        this._wanderId = null;
         this._focusing = false;
         this._due = {};
         const now = GLib.get_monotonic_time() / 1e6;
@@ -67,7 +69,7 @@ export class Roamer {
         this._placeAtStart();
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._placeAtStart());
 
-        this._later(2000, () => this._wander());
+        this._scheduleWander(2000);
         this._reminderLoop = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 30, () => {
             this._checkReminders();
             return GLib.SOURCE_CONTINUE;
@@ -88,6 +90,7 @@ export class Roamer {
         for (const id of this._timers) GLib.source_remove(id);
         this._timers.clear();
         this._focusTimer = null;
+        this._wanderId = null;
         this._queue = [];
         this._notifSettings = null;
         this._idleMonitor = null;
@@ -201,6 +204,19 @@ export class Roamer {
         return id;
     }
 
+    // Volt's one "walk again later" timer: scheduling a new one replaces the old one,
+    // so speech bubbles and hiding never leave extra walking loops behind.
+    _scheduleWander(ms) {
+        if (this._wanderId) {
+            GLib.source_remove(this._wanderId);
+            this._timers.delete(this._wanderId);
+        }
+        this._wanderId = this._later(ms, () => {
+            this._wanderId = null;
+            this._wander();
+        });
+    }
+
     _workArea() {
         return Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
     }
@@ -227,9 +243,9 @@ export class Roamer {
 
     // ---------- walking ----------
     _wander() {
-        if (!this._actor) return;
+        if (!this._actor || this._walking) return;
         if (this._paused() || this._bubble || this._mood === 'sleep') {
-            this._later(4000, () => this._wander());
+            this._scheduleWander(4000);
             return;
         }
         const wa = this._workArea();
@@ -274,7 +290,7 @@ export class Roamer {
         const pauseMs = randInt(4000, 12000);
         this._later(randInt(800, 2000), () => this._blink());
         if (Math.random() < 0.5) this._later(randInt(1500, 3500), () => this._hop());
-        this._later(pauseMs, () => this._wander());
+        this._scheduleWander(pauseMs);
     }
 
     _blink() {
@@ -340,7 +356,7 @@ export class Roamer {
         });
         const name = new St.Label({text: 'Volt', style_class: 'gpumon-bubble-name'});
         const text = new St.Label({text: msg.text, style_class: 'gpumon-bubble-text'});
-        text.clutter_text.ellipsize = 0; // Pango.EllipsizeMode.NONE: wrap, never cut off
+        text.clutter_text.ellipsize = Pango.EllipsizeMode.NONE; // wrap, never cut off
         text.clutter_text.line_wrap = true;
         box.add_child(name);
         box.add_child(text);
@@ -369,7 +385,6 @@ export class Roamer {
         this._positionBubble();
         box.opacity = 0;
         box.ease({opacity: 255, duration: 180, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-        this._bubble.timeout = null;
 
         // unanswered: reminders snooze themselves, alerts just close
         this._bubble.timeout = this._later(BUBBLE_TIMEOUT_S * 1000, () => {

@@ -102,12 +102,19 @@ function barMarkup(frac, color) {
     return `<span foreground="${color}">${'█'.repeat(n)}</span><span foreground="${DIM}">${'░'.repeat(BAR - n)}</span>`;
 }
 
-function run(argv) {
+// Runs a program and waits for it. Cancelling `cancellable` (disable() does) stops it.
+function run(argv, cancellable) {
     return new Promise(resolve => {
+        if (cancellable.is_cancelled()) {
+            resolve({ok: false, out: '', err: 'cancelled'});
+            return;
+        }
         try {
             const p = Gio.Subprocess.new(argv,
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
-            p.communicate_utf8_async(null, null, (proc, res) => {
+            const cancelId = cancellable.connect('cancelled', () => p.force_exit());
+            p.communicate_utf8_async(null, cancellable, (proc, res) => {
+                cancellable.disconnect(cancelId);
                 try {
                     const [, out, err] = proc.communicate_utf8_finish(res);
                     resolve({ok: proc.get_successful(), out: out ?? '', err: err ?? ''});
@@ -175,6 +182,7 @@ function infoRow(styleClass) {
 export default class VoltmonExtension extends Extension {
     enable() {
         this._timeouts = new Set(); // one-shot timeouts, all removed in disable()
+        this._cancellable = new Gio.Cancellable(); // stops running programs in disable()
         this._hist = {util: [], mem: [], temp: []};
         this._menuOpen = false;
         this._wasHot = false;
@@ -194,7 +202,7 @@ export default class VoltmonExtension extends Extension {
         this._mains = findMains();
         this._warnedBattery = false;
         this._knownPids = null; // null until the first read, so existing jobs are not announced
-        run(['prime-select', 'query']).then(r => { this._prime = r.ok ? r.out.trim() : ''; });
+        run(['prime-select', 'query'], this._cancellable).then(r => { this._prime = r.ok ? r.out.trim() : ''; });
 
         // ---------- top bar pill ----------
         this._button = new PanelMenu.Button(0.0, 'Voltmon', false);
@@ -342,7 +350,9 @@ export default class VoltmonExtension extends Extension {
         if (this._greetTimer) GLib.source_remove(this._greetTimer);
         this._greetTimer = null;
         for (const id of this._timeouts) GLib.source_remove(id);
-        this._timeouts.clear();
+        this._timeouts = null;
+        this._cancellable.cancel();
+        this._cancellable = null;
         if (this._stats) saveStats(this._stats);
         this._roamer?.destroy();
         this._roamer = null;
@@ -355,6 +365,25 @@ export default class VoltmonExtension extends Extension {
         this._icon = null;
         this._procSection = null;
         this._appRow = null;
+        this._utilLabel = null;
+        this._tempLabel = null;
+        this._dot = null;
+        this._frames = null;
+        this._head = null;
+        this._sub = null;
+        this._clock = null;
+        this._rows = null;
+        this._sparks = null;
+        this._mini = null;
+        this._ml = null;
+        this._today = null;
+        this._voltLine = null;
+        this._focusItem = null;
+        this._settings = null;
+        this._stats = null;
+        this._hist = null;
+        this._mains = null;
+        this._sysfs = null;
     }
 
     // The menu line about the app: how to get it, or that it and the top bar need updating.
@@ -416,7 +445,7 @@ export default class VoltmonExtension extends Extension {
     }
 
     async _procCheck() {
-        const r = await run(['nvidia-smi', '--query-compute-apps=pid,process_name,used_memory', '--format=csv,noheader,nounits']);
+        const r = await run(['nvidia-smi', '--query-compute-apps=pid,process_name,used_memory', '--format=csv,noheader,nounits'], this._cancellable);
         if (!this._button) return;
         if (!r.ok) return;
         const now = new Map(parseComputeApps(r.out).map(p => [p.pid, p]));
@@ -569,7 +598,6 @@ export default class VoltmonExtension extends Extension {
         this._lastSmi = now;
         try {
             await this._read();
-            if (!this._button) return;
         } catch (e) {
             console.error(`voltmon: ${e}`);
         } finally {
@@ -578,7 +606,7 @@ export default class VoltmonExtension extends Extension {
     }
 
     async _read() {
-        const r = await run(['nvidia-smi', `--query-gpu=${QUERY}`, '--format=csv,noheader,nounits']);
+        const r = await run(['nvidia-smi', `--query-gpu=${QUERY}`, '--format=csv,noheader,nounits'], this._cancellable);
         if (!this._button) return;
         const gpus = r.ok ? parseGpuCsv(r.out) : [];
         if (!gpus.length) {
@@ -663,12 +691,12 @@ export default class VoltmonExtension extends Extension {
         this._ml.set(`free ${freeGb.toFixed(1)} GB  ≈  <b>${(freeGb / 2.4).toFixed(1)}B</b> params fp16  ·  <b>${(freeGb / 0.6).toFixed(1)}B</b> 4-bit`);
 
         await this._refreshProcs();
-        if (!this._button) return;
     }
 
     async _refreshProcs() {
-        const apps = await run(['nvidia-smi', '--query-compute-apps=pid,process_name,used_memory', '--format=csv,noheader,nounits']);
-        const table = await run(['nvidia-smi']);
+        const apps = await run(['nvidia-smi', '--query-compute-apps=pid,process_name,used_memory', '--format=csv,noheader,nounits'], this._cancellable);
+        if (!this._button) return;
+        const table = await run(['nvidia-smi'], this._cancellable);
         if (!this._button) return;
         const procs = mergeProcs(apps.ok ? parseComputeApps(apps.out) : [], parseProcTable(table.out));
         // Rebuild only when the list changes, so an open submenu is not torn down every tick.
@@ -695,7 +723,7 @@ export default class VoltmonExtension extends Extension {
     }
 
     async _kill(p, sig) {
-        const r = await run(['kill', `-${sig}`, String(p.pid)]);
+        const r = await run(['kill', `-${sig}`, String(p.pid)], this._cancellable);
         if (!this._button) return;
         const short = p.name.split('/').pop();
         Main.notify('Voltmon', r.ok

@@ -88,6 +88,6 @@ export function versionNote(extVersion, appVersion, fromSetup) {
     if (appIsOlder) return 'Update the Voltmon app: pipx upgrade voltmon && voltmon setup';
     const appShort = `${app[0]}.${app[1]}`;
     return fromSetup
-        ? `Run voltmon setup to update the top bar to ${appShort}`
+        ? `Run voltmon setup to update the top bar to ${appShort}, then log out and back in`
         : `Update the Voltmon extension in Extension Manager (the app is ${appShort})`;
 }

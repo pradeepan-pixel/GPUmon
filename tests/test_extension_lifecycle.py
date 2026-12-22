@@ -27,15 +27,23 @@ def test_disable_clears_tracked_timeouts():
 
 
 def test_every_await_is_followed_by_a_guard():
+    # A guard right after every await, so nothing (not even another nvidia-smi) starts after
+    # disable(). An await that ends its block needs none: a guard there would be dead code.
     unguarded = []
     for i, line in enumerate(LINES):
         if re.search(r"\bawait\b", line) and "return await" not in line:
-            nxt = next(l for l in LINES[i + 1:] if l.strip())
-            if "await" in nxt:  # consecutive awaits: the guard follows the last one
-                continue
-            if "if (!this._button) return;" not in nxt:
+            nxt = next(l for l in LINES[i + 1:] if l.strip()).strip()
+            if nxt != "if (!this._button) return;" and not nxt.startswith("}"):
                 unguarded.append(f"{i + 1}: {line.strip()}")
     assert unguarded == []
+
+
+def test_no_guard_is_dead_code():
+    dead = [
+        f"{i + 1}" for i, line in enumerate(LINES)
+        if line.strip() == "if (!this._button) return;" and LINES[i + 1].strip().startswith("}")
+    ]
+    assert dead == []
 
 
 def test_refresh_timer_removed_after_menu_destroyed():
@@ -63,3 +71,32 @@ def test_volt_is_forgotten_before_he_is_destroyed():
 def test_volt_timers_cleared_after_he_is_destroyed():
     body = _roamer_destroy()
     assert body.rindex("this._timers.clear()") > body.index(".destroy()", body.index("_closeBubble"))
+
+
+def _body(src, head):
+    body = src[src.index(head):]
+    return body[: body.index("\n    }\n")]
+
+
+def test_disable_forgets_every_object_enable_made():
+    enable = SRC[SRC.index("    enable() {"):SRC.index("    disable() {")]
+    objects = set(re.findall(r"this\.(_\w+) = (?:new |infoRow\(|load\w*\(|find\w*\(|\{|\[)", enable))
+    disable = _body(SRC, "    disable() {")
+    assert sorted(n for n in objects if f"this.{n} = null" not in disable) == []
+
+
+def test_programs_are_stopped_when_disabled():
+    calls = re.findall(r"\brun\((\[[^\]]*\])(, this\._cancellable)?\)", SRC[SRC.index("export default class"):])
+    assert len(calls) >= 5
+    assert [argv for argv, cancellable in calls if not cancellable] == []
+    assert "this._cancellable.cancel()" in _body(SRC, "    disable() {")
+    assert "force_exit()" in _body(SRC, "function run(")
+
+
+def test_volt_has_one_wander_loop():
+    # Every "walk again later" goes through _scheduleWander, which replaces the one before.
+    later_wanders = [l.strip() for l in ROAMER.splitlines() if "_later(" in l and "_wander()" in l]
+    assert later_wanders == []
+    sched = _body(ROAMER, "    _scheduleWander(ms) {")
+    assert "GLib.source_remove(this._wanderId)" in sched
+    assert "if (!this._actor || this._walking) return;" in _body(ROAMER, "    _wander() {")

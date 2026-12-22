@@ -46,8 +46,8 @@ check('versionSame', versionNote('1.1.0', '1.1.3', true) === null);
 check('versionUnknown', versionNote('1.1.0', undefined, false) === null && versionNote('1.1.0', 'x', false) === null);
 check('versionAppOlder', versionNote('1.1.0', '1.0.1', false) === 'Update the Voltmon app: pipx upgrade voltmon && voltmon setup');
 check('versionStoreOlder', versionNote('1.1.0', '1.2.0', false) === 'Update the Voltmon extension in Extension Manager (the app is 1.2)');
-check('versionSetupOlder', versionNote('1.1.0', '1.2.0', true) === 'Run voltmon setup to update the top bar to 1.2');
-check('versionMajor', versionNote('1.9.0', '2.0.0', true) === 'Run voltmon setup to update the top bar to 2.0');
+check('versionSetupOlder', versionNote('1.1.0', '1.2.0', true) === 'Run voltmon setup to update the top bar to 1.2, then log out and back in');
+check('versionMajor', versionNote('1.9.0', '2.0.0', true) === 'Run voltmon setup to update the top bar to 2.0, then log out and back in');
 
 if (failed) {
     printerr(`${failed} check(s) failed`);
