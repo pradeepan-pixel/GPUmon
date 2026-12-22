@@ -103,10 +103,18 @@ The fixed version is installed on your laptop and starts at your next login.
 - Fixed the small issues from the review (see `CHANGELOG.md`).
 - **You wrote the autostart fix yourself:** `voltmon setup --no-autostart` turns autostart off, and a plain `voltmon setup` keeps your choice. Four tests cover it.
 
+### Version 1.1 (in progress, branch `v1.1`)
+- Design: `docs/design/2026-12-22-voltmon-1.1-store-design.md`. You chose **"the store wins"**.
+- Volt's timer bug fixed: turning the top bar off mid-walk no longer leaves timers behind.
+- `metadata.json` follows the store's rules: no `version`, a `version-name`, and the clipboard is mentioned.
+- The menu tells you how to get the app if it's missing, and when the app and top bar are on different versions.
+- **You wrote `came_from_store`:** `voltmon setup` leaves a top bar from the store alone. You also fixed the two edge cases the extra tests found (`is_file`, unreadable files).
+- `python3 tools/pack_extension.py` builds the store zip in `dist-extension/`.
+
 ## Next
+- 1.1: review, live test, practise explaining the code, then submit the zip to extensions.gnome.org.
 - Fix the GitHub billing lock, so the automatic tests run on every push.
-- Version 1.1: the extension checks the app's version, then submit the top bar to extensions.gnome.org.
-- Later, if people ask: the small issues from the review, AMD/Intel, KDE, Windows.
+- Later, if people ask: AMD/Intel, KDE, Windows.
 
 ## Decisions you made
 - Name: **Voltmon**, full name *Visual Overview of Load & Temperature*.
@@ -114,6 +122,7 @@ The fixed version is installed on your laptop and starts at your next login.
 - Install: `pipx install voltmon`, then `voltmon setup`.
 - Commits use your GitHub stand-in email, so your real email stays private.
 - Your own "Why I built this" text goes in the README.
+- 1.1: when the store's top bar and setup's copy meet, the store wins.
 - Review fixes: log-out note, uninstall order, no-GPU message, GNOME extensions site moved to v1.1, JavaScript test, GitHub Actions, "Tested on GNOME 50".
 
 ## Your to-do

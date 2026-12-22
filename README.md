@@ -95,6 +95,9 @@ pipx uninstall voltmon
 
 Your settings stay in `~/.config/voltmon`. Delete that folder to remove them too.
 
+If you installed the top bar from extensions.gnome.org, `voltmon setup` never touches it: GNOME
+keeps it updated, and you remove it in Extension Manager.
+
 ## Usage
 
 | Command | What it does |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (unreleased)
+
+- The top bar is ready for extensions.gnome.org: the store-ready metadata, and `tools/pack_extension.py` builds the zip to upload.
+- If the top bar came from extensions.gnome.org, `voltmon setup` leaves it alone (GNOME keeps it updated) and only installs the app parts. `voltmon setup --remove` leaves it too. Copies installed by setup 1.0.x are still updated as before.
+- The menu says when the app and the top bar are on different versions (1.0 vs 1.1), and how to update the older one.
+- Without the app, the menu says how to get it, instead of "Voltmon was uninstalled".
+- Volt leaves no timers behind when the top bar is turned off (for example when the screen locks).
+
 ## 1.0.1 (2026-12-21)
 
 - `voltmon setup --no-autostart` turns autostart off. A plain `voltmon setup` (for example after an update) keeps your autostart choice and refreshes it.
