@@ -1,12 +1,14 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-22)
 
 - The top bar is ready for extensions.gnome.org: the store-ready metadata, and `tools/pack_extension.py` builds the zip to upload.
 - If the top bar came from extensions.gnome.org, `voltmon setup` leaves it alone (GNOME keeps it updated) and only installs the app parts. `voltmon setup --remove` leaves it too. Copies installed by setup 1.0.x are still updated as before.
 - The menu says when the app and the top bar are on different versions (1.0 vs 1.1), and how to update the older one.
 - Without the app, the menu says how to get it, instead of "Voltmon was uninstalled".
 - Volt leaves no timers behind when the top bar is turned off (for example when the screen locks).
+- A slow or stuck `nvidia-smi` is stopped when the top bar is turned off, and nothing new is started after.
+- Volt no longer gets jittery after speech bubbles: he has one walking timer instead of piling up extra ones.
 
 ## 1.0.1 (2026-12-21)
 
