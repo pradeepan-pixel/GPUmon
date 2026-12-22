@@ -75,14 +75,23 @@ export class Roamer {
     }
 
     destroy() {
-        for (const id of this._timers) GLib.source_remove(id);
-        this._timers.clear();
         if (this._reminderLoop) GLib.source_remove(this._reminderLoop);
         this._reminderLoop = null;
         if (this._monitorsId) Main.layoutManager.disconnect(this._monitorsId);
+        this._monitorsId = null;
         this._closeBubble();
-        this._actor?.destroy();
+        // Forget Volt before destroying him: destroying stops his walk, and the walk's
+        // onStopped plans his next rest unless this._actor is already null.
+        const actor = this._actor;
         this._actor = null;
+        actor?.destroy();
+        for (const id of this._timers) GLib.source_remove(id);
+        this._timers.clear();
+        this._focusTimer = null;
+        this._queue = [];
+        this._notifSettings = null;
+        this._idleMonitor = null;
+        this._frames = {};
     }
 
     // ---------- settings from the menu ----------

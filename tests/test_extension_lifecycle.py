@@ -43,3 +43,23 @@ def test_refresh_timer_removed_after_menu_destroyed():
     body = SRC[SRC.index("    disable() {"):]
     body = body[: body.index("\n    }\n")]
     assert body.rindex("GLib.source_remove(this._timer)") > body.index("this._button?.destroy()")
+
+
+ROAMER = (Path(__file__).parent.parent / "voltmon" / "extension" / "roamer.js").read_text()
+
+
+def _roamer_destroy():
+    body = ROAMER[ROAMER.index("    destroy() {"):]
+    return body[: body.index("\n    }\n")]
+
+
+def test_volt_is_forgotten_before_he_is_destroyed():
+    # Destroying Volt mid-walk runs the walk's onStopped, which plans his next rest unless
+    # this._actor is already null.
+    body = _roamer_destroy()
+    assert body.index("this._actor = null") < body.index(".destroy()", body.index("_closeBubble"))
+
+
+def test_volt_timers_cleared_after_he_is_destroyed():
+    body = _roamer_destroy()
+    assert body.rindex("this._timers.clear()") > body.index(".destroy()", body.index("_closeBubble"))
