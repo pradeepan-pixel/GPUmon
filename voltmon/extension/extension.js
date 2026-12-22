@@ -9,11 +9,12 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {Roamer} from './roamer.js';
-import {QUERY, NO_DRIVER_MSG, parseGpuCsv, parseComputeApps, parseProcTable, mergeProcs, gpuLabel} from './parse.js';
+import {QUERY, NO_DRIVER_MSG, parseGpuCsv, parseComputeApps, parseProcTable, mergeProcs, gpuLabel, versionNote} from './parse.js';
 
 const SETTINGS_PATH = GLib.build_filenamev([GLib.get_user_config_dir(), 'voltmon', 'settings.json']);
 const PATHS_PATH = GLib.build_filenamev([GLib.get_user_config_dir(), 'voltmon', 'paths.json']);
-const UNINSTALLED_MSG = 'Voltmon was uninstalled: remove this extension with gnome-extensions uninstall voltmon@pradeepan-pixel.github.io';
+const APP_MISSING_MSG = 'The window and terminal dashboard need the Voltmon app: pipx install voltmon && voltmon setup';
+const SETUP_MARK = '.voltmon-setup'; // voltmon setup puts this file in the copies it installs
 const TERMINALS = ['gnome-terminal', 'ptyxis', 'kgx'];
 const JOB_MIN_BUSY_S = 120; // a "job finished" alert needs at least this much busy time first
 
@@ -146,12 +147,12 @@ function findNvidiaSysfs() {
 }
 
 // The installed voltmon programs, from the paths `voltmon setup` wrote, else from PATH.
-// null means Voltmon itself was uninstalled and only this extension is left.
+// null means the app is not installed (or was uninstalled) and only this extension is here.
 function findVoltmon() {
     const usable = path => (path && GLib.file_test(path, GLib.FileTest.IS_EXECUTABLE) ? path : null);
     try {
         const cfg = JSON.parse(readText(PATHS_PATH) ?? 'null');
-        if (cfg && usable(cfg.gui) && usable(cfg.cli)) return {gui: cfg.gui, cli: cfg.cli};
+        if (cfg && usable(cfg.gui) && usable(cfg.cli)) return {gui: cfg.gui, cli: cfg.cli, version: cfg.version};
     } catch {}
     const local = name => GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', name]);
     const gui = usable(GLib.find_program_in_path('voltmon-gui')) ?? usable(local('voltmon-gui'));
@@ -280,10 +281,9 @@ export default class VoltmonExtension extends Extension {
         menu.addMenuItem(this._focusItem);
 
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this._missingRow = infoRow('gpumon-sub');
-        this._missingRow.set(esc(UNINSTALLED_MSG));
-        this._missingRow.item.visible = !findVoltmon();
-        menu.addMenuItem(this._missingRow.item);
+        this._appRow = infoRow('gpumon-sub');
+        menu.addMenuItem(this._appRow.item);
+        this._updateAppRow();
         const action = (label, cb) => {
             const it = new PopupMenu.PopupMenuItem(label);
             it.connect('activate', cb);
@@ -293,7 +293,7 @@ export default class VoltmonExtension extends Extension {
         action('Open terminal dashboard', () => {
             const app = findVoltmon();
             if (app) this._openTerminal(app.cli);
-            else Main.notify('Voltmon', UNINSTALLED_MSG);
+            else Main.notify('Voltmon', APP_MISSING_MSG);
         });
         if (GLib.find_program_in_path('nvtop'))
             action('Open nvtop', () => this._openTerminal('nvtop'));
@@ -306,7 +306,7 @@ export default class VoltmonExtension extends Extension {
         menu.connect('open-state-changed', (_m, isOpen) => {
             this._menuOpen = isOpen;
             if (isOpen) {
-                this._missingRow.item.visible = !findVoltmon();
+                this._updateAppRow();
                 this._focusItem.label.text = this._roamer?.focusing ? 'Stop the focus session' : 'Start a 25 min focus session';
                 this._today.set(this._todayMarkup());
                 this._procKey = ''; // rebuild the list fresh on open
@@ -354,6 +354,16 @@ export default class VoltmonExtension extends Extension {
         this._pill = null;
         this._icon = null;
         this._procSection = null;
+        this._appRow = null;
+    }
+
+    // The menu line about the app: how to get it, or that it and the top bar need updating.
+    _updateAppRow() {
+        const app = findVoltmon();
+        const fromSetup = GLib.file_test(GLib.build_filenamev([this.path, SETUP_MARK]), GLib.FileTest.EXISTS);
+        const note = app ? versionNote(this.metadata['version-name'], app.version, fromSetup) : APP_MISSING_MSG;
+        this._appRow.item.visible = note !== null;
+        if (note) this._appRow.set(esc(note));
     }
 
     // Run fn once after ms, unless the extension is disabled first.
@@ -438,7 +448,7 @@ export default class VoltmonExtension extends Extension {
     _openApp() {
         const app = findVoltmon();
         if (app) this._spawn([app.gui]);
-        else Main.notify('Voltmon', UNINSTALLED_MSG);
+        else Main.notify('Voltmon', APP_MISSING_MSG);
     }
 
     _openTerminal(command) {

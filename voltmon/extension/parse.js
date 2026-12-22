@@ -73,3 +73,21 @@ export function mergeProcs(compute, table) {
 export function gpuLabel(index, count) {
     return count <= 1 ? '' : `GPU ${index + 1} of ${count}`;
 }
+
+// One menu line when the top bar and the app differ in their first two version numbers.
+// fromSetup: this top bar was copied by `voltmon setup` (not installed from extensions.gnome.org).
+export function versionNote(extVersion, appVersion, fromSetup) {
+    const majorMinor = v => {
+        const m = /^(\d+)\.(\d+)/.exec(v ?? '');
+        return m ? [Number(m[1]), Number(m[2])] : null;
+    };
+    const ext = majorMinor(extVersion);
+    const app = majorMinor(appVersion);
+    if (!ext || !app || (ext[0] === app[0] && ext[1] === app[1])) return null;
+    const appIsOlder = app[0] < ext[0] || (app[0] === ext[0] && app[1] < ext[1]);
+    if (appIsOlder) return 'Update the Voltmon app: pipx upgrade voltmon && voltmon setup';
+    const appShort = `${app[0]}.${app[1]}`;
+    return fromSetup
+        ? `Run voltmon setup to update the top bar to ${appShort}`
+        : `Update the Voltmon extension in Extension Manager (the app is ${appShort})`;
+}

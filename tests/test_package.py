@@ -16,7 +16,7 @@ PKG_FILES = [
 
 
 def test_version():
-    assert voltmon.__version__ == "1.0.1"
+    assert voltmon.__version__ == "1.1.0"
 
 
 def test_package_data_present():
@@ -29,3 +29,19 @@ def test_metadata_uuid():
     meta = json.loads(files("voltmon").joinpath("extension/metadata.json").read_text())
     assert meta["uuid"] == "voltmon@pradeepan-pixel.github.io"
     assert meta["name"] == "Voltmon"
+
+
+def _meta():
+    return json.loads(files("voltmon").joinpath("extension/metadata.json").read_text())
+
+
+def test_metadata_follows_store_rules():
+    meta = _meta()
+    assert "version" not in meta  # extensions.gnome.org sets it
+    assert meta["version-name"] == voltmon.__version__
+
+
+def test_description_declares_clipboard_and_works_without_app():
+    desc = _meta()["description"]
+    assert "clipboard" in desc
+    assert "Needs the voltmon app" not in desc

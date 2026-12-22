@@ -1,8 +1,15 @@
 {
   "uuid": "voltmon@pradeepan-pixel.github.io",
   "name": "Voltmon",
-  "description": "Visual Overview of Load & Temperature: NVIDIA GPU load, VRAM and temperature in the top bar, with a process list and kill, and Volt walking along the bottom of your screen. Needs the voltmon app: pipx install voltmon && voltmon setup",
+  "description": "Visual Overview of Load & Temperature: NVIDIA GPU load, VRAM and temperature in the top bar, with a process list and kill, and Volt walking along the bottom of your screen.\n\nNeeds an NVIDIA GPU with its driver (nvidia-smi). The optional Voltmon app adds a window and a terminal dashboard: pipx install voltmon && voltmon setup\n\n\"Copy stats to clipboard\" in the menu puts the GPU stats on your clipboard, only when you click it.",
   "url": "https://github.com/pradeepan-pixel/GPUmon",
-  "shell-version": ["45", "46", "47", "48", "49", "50"],
-  "version": 1
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50"
+  ],
+  "version-name": "1.1.0"
 }

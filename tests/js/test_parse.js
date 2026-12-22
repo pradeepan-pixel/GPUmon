@@ -2,7 +2,7 @@
 import GLib from 'gi://GLib';
 import System from 'system';
 
-import {parseGpuCsv, parseComputeApps, parseProcTable, mergeProcs, gpuLabel} from '../../voltmon/extension/parse.js';
+import {parseGpuCsv, parseComputeApps, parseProcTable, mergeProcs, gpuLabel, versionNote} from '../../voltmon/extension/parse.js';
 
 const here = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
 const fixture = name => {
@@ -41,6 +41,13 @@ const merged = mergeProcs(compute, parseProcTable(fixture('smi_table.txt')));
 check('mergeAddsGraphics', same(merged.map(p => p.pid), [4321, 5555, 2345]) && merged[2].kind === 'G', JSON.stringify(merged));
 
 check('gpuLabel', gpuLabel(0, 1) === '' && gpuLabel(0, 2) === 'GPU 1 of 2');
+
+check('versionSame', versionNote('1.1.0', '1.1.3', true) === null);
+check('versionUnknown', versionNote('1.1.0', undefined, false) === null && versionNote('1.1.0', 'x', false) === null);
+check('versionAppOlder', versionNote('1.1.0', '1.0.1', false) === 'Update the Voltmon app: pipx upgrade voltmon && voltmon setup');
+check('versionStoreOlder', versionNote('1.1.0', '1.2.0', false) === 'Update the Voltmon extension in Extension Manager (the app is 1.2)');
+check('versionSetupOlder', versionNote('1.1.0', '1.2.0', true) === 'Run voltmon setup to update the top bar to 1.2');
+check('versionMajor', versionNote('1.9.0', '2.0.0', true) === 'Run voltmon setup to update the top bar to 2.0');
 
 if (failed) {
     printerr(`${failed} check(s) failed`);
