@@ -292,3 +292,11 @@ def test_unreadable_metadata_counts_as_setups_own(tmp_path):
         assert install.came_from_store(ext) is False
     finally:
         (ext / "metadata.json").chmod(0o644)
+
+
+def test_odd_metadata_counts_as_setups_own(tmp_path):
+    ext = tmp_path / "ext"
+    ext.mkdir()
+    for content in (b"5", b"null", b'["version-name"]', b"\xff\xfe not text"):
+        (ext / "metadata.json").write_bytes(content)
+        assert install.came_from_store(ext) is False, content

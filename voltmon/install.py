@@ -101,13 +101,11 @@ def came_from_store(ext_dir: Path) -> bool:
         return False
     try:
         data = json.loads(metadata.read_text())
-    except (OSError, json.JSONDecodeError):
+    except (OSError, json.JSONDecodeError, ValueError):
         return False
-    if "version-name" not in data:
+    if not isinstance(data, dict) or "version-name" not in data:
         return False
     return True
-
-
 def install_files(p: Paths, gui: Path, cli: Path, autostart: bool | None) -> None:
     pkg = files("voltmon")
     if not came_from_store(p.ext_dir):
